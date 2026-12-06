@@ -14,17 +14,18 @@ export default defineConfig({
     sourcemap: false,
     rollupOptions: {
       output: {
-        manualChunks: {
-          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
-          'firebase-core': [
-            'firebase/app',
-            'firebase/analytics',
-            'firebase/auth',
-            'firebase/storage',
-          ],
-          'firebase-firestore': ['firebase/firestore'],
-          'motion-vendor': ['framer-motion', 'canvas-confetti'],
-          'query-vendor': ['@tanstack/react-query', 'zustand', 'zod'],
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          if (id.includes('firebase/firestore') || id.includes('@firebase/firestore')) {
+            return 'firebase-firestore';
+          }
+          if (id.includes('firebase') || id.includes('@firebase')) {
+            return 'firebase-core';
+          }
+          if (id.includes('framer-motion') || id.includes('canvas-confetti')) {
+            return 'motion-vendor';
+          }
+          return 'vendor';
         },
       },
     },

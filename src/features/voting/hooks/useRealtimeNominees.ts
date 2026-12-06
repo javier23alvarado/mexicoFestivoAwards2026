@@ -5,6 +5,8 @@ import { isFirebaseConfigured, nomineesCollection } from '@/lib/firebase';
 import { queryKeys } from '@/lib/queryClient';
 import type { Nominee } from '@/types/awards.types';
 
+const EMPTY_NOMINEES: Nominee[] = [];
+
 /**
  * Real-time subscription to all nominees synced into TanStack Query cache.
  */
@@ -39,12 +41,12 @@ export function useRealtimeNominees() {
 
   const queryResult = useQuery<Nominee[]>({
     queryKey: queryKeys.nominees,
-    queryFn: () => queryClient.getQueryData<Nominee[]>(queryKeys.nominees) ?? [],
-    initialData: () => queryClient.getQueryData<Nominee[]>(queryKeys.nominees),
+    queryFn: () => queryClient.getQueryData<Nominee[]>(queryKeys.nominees) ?? EMPTY_NOMINEES,
+    initialData: () => queryClient.getQueryData<Nominee[]>(queryKeys.nominees) ?? EMPTY_NOMINEES,
     enabled: false,
   });
 
-  const nominees = useMemo(() => queryResult.data ?? [], [queryResult.data]);
+  const nominees = queryResult.data;
 
   const nomineesByCategory = useMemo(() => {
     const map = new Map<string, Nominee[]>();

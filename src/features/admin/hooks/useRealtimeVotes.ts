@@ -5,6 +5,8 @@ import { isFirebaseConfigured, votesCollection } from '@/lib/firebase';
 import { queryKeys } from '@/lib/queryClient';
 import type { Category, CategoryAnalytics, Nominee, NomineeTally, Vote } from '@/types/awards.types';
 
+const EMPTY_VOTES: Vote[] = [];
+
 /**
  * Admin-only real-time listener over all cast votes synced to TanStack Query.
  * Computes live tallies, percentages, leaders, and technical tie detection per category.
@@ -44,8 +46,8 @@ export function useRealtimeVotes(
 
   const queryResult = useQuery<Vote[]>({
     queryKey: queryKeys.allVotes,
-    queryFn: () => queryClient.getQueryData<Vote[]>(queryKeys.allVotes) ?? [],
-    initialData: () => queryClient.getQueryData<Vote[]>(queryKeys.allVotes) ?? [],
+    queryFn: () => queryClient.getQueryData<Vote[]>(queryKeys.allVotes) ?? EMPTY_VOTES,
+    initialData: () => queryClient.getQueryData<Vote[]>(queryKeys.allVotes) ?? EMPTY_VOTES,
     enabled: false,
   });
 

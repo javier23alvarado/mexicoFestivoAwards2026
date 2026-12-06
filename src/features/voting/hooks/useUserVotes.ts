@@ -6,6 +6,8 @@ import { queryKeys } from '@/lib/queryClient';
 import { useAuthStore } from '@/stores/useAuthStore';
 import type { Vote } from '@/types/awards.types';
 
+const EMPTY_VOTES: Vote[] = [];
+
 /**
  * Real-time subscription to the currently authenticated user's own votes,
  * enabling immediate "Voto confirmado" palm-500 badges across the Christmas tree.
@@ -16,7 +18,10 @@ export function useUserVotes() {
 
   useEffect(() => {
     if (!isFirebaseConfigured || !uid) {
-      queryClient.setQueryData<Vote[]>(queryKeys.userVotes(uid), []);
+      const existing = queryClient.getQueryData<Vote[]>(queryKeys.userVotes(uid));
+      if (existing && existing.length > 0) {
+        queryClient.setQueryData<Vote[]>(queryKeys.userVotes(uid), EMPTY_VOTES);
+      }
       return;
     }
 
@@ -29,7 +34,7 @@ export function useUserVotes() {
         queryClient.setQueryData<Vote[]>(queryKeys.userVotes(uid), votes);
       },
       () => {
-        queryClient.setQueryData<Vote[]>(queryKeys.userVotes(uid), []);
+        queryClient.setQueryData<Vote[]>(queryKeys.userVotes(uid), EMPTY_VOTES);
       }
     );
 
@@ -40,8 +45,8 @@ export function useUserVotes() {
 
   const queryResult = useQuery<Vote[]>({
     queryKey: queryKeys.userVotes(uid),
-    queryFn: () => queryClient.getQueryData<Vote[]>(queryKeys.userVotes(uid)) ?? [],
-    initialData: () => queryClient.getQueryData<Vote[]>(queryKeys.userVotes(uid)) ?? [],
+    queryFn: () => queryClient.getQueryData<Vote[]>(queryKeys.userVotes(uid)) ?? EMPTY_VOTES,
+    initialData: () => queryClient.getQueryData<Vote[]>(queryKeys.userVotes(uid)) ?? EMPTY_VOTES,
     enabled: false,
   });
 

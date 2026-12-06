@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryClient';
 import { fireGalaConfetti } from '@/lib/confetti';
 import { useUiStore } from '@/stores/useUiStore';
@@ -13,8 +13,9 @@ interface UseRealtimeWinnersParams {
 }
 
 /**
- * Synchronizes revealed category winners into TanStack Query cache and fires
- * golden confetti + celebratory toast whenever an Admin reveals a new winner live.
+ * Derives revealed winners from real-time Firestore caches, syncs them to TanStack Query
+ * without circular re-render loops, and fires golden confetti + celebratory toast whenever
+ * an Admin reveals a new winner live.
  */
 export function useRealtimeWinners({
   categories,
@@ -25,6 +26,7 @@ export function useRealtimeWinners({
   const queryClient = useQueryClient();
   const addToast = useUiStore((s) => s.addToast);
   const previousRevealedIdsRef = useRef<Set<string> | null>(null);
+  const lastSyncedSignatureRef = useRef<string>('');
   const [latestRevealedCategoryId, setLatestRevealedCategoryId] = useState<string | null>(null);
 
   const winners = useMemo<WinnerDisplay[]>(() => {
@@ -53,10 +55,20 @@ export function useRealtimeWinners({
     [winners]
   );
 
-  // Sync derived winners to TanStack Query cache
+  const winnersSignature = useMemo(
+    () =>
+      winners
+        .map((item) => `${item.category.id}:${item.winner.id}:${item.percentage}:${item.voteCount}`)
+        .join('|'),
+    [winners]
+  );
+
+  // Sync derived winners to TanStack Query cache only when values actually change
   useEffect(() => {
+    if (lastSyncedSignatureRef.current === winnersSignature) return;
+    lastSyncedSignatureRef.current = winnersSignature;
     queryClient.setQueryData<WinnerDisplay[]>(queryKeys.winners, winners);
-  }, [queryClient, winners]);
+  }, [queryClient, winners, winnersSignature]);
 
   // Detect live reveal transitions after initial snapshot hydration
   useEffect(() => {
@@ -86,13 +98,6 @@ export function useRealtimeWinners({
       });
     }
   }, [addToast, celebrateReveals, isReady, winners]);
-
-  useQuery<WinnerDisplay[]>({
-    queryKey: queryKeys.winners,
-    queryFn: () => queryClient.getQueryData<WinnerDisplay[]>(queryKeys.winners) ?? [],
-    initialData: winners,
-    enabled: false,
-  });
 
   return {
     winners,

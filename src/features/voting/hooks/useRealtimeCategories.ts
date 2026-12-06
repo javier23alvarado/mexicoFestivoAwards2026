@@ -6,6 +6,8 @@ import { queryKeys } from '@/lib/queryClient';
 import { useUiStore } from '@/stores/useUiStore';
 import type { Category } from '@/types/awards.types';
 
+const EMPTY_CATEGORIES: Category[] = [];
+
 /**
  * Combines TanStack Query cache with a live Firestore `onSnapshot` subscription
  * for all Award Categories ordered by tree slot position (1..10).
@@ -47,13 +49,14 @@ export function useRealtimeCategories() {
 
   const queryResult = useQuery<Category[]>({
     queryKey: queryKeys.categories,
-    queryFn: () => queryClient.getQueryData<Category[]>(queryKeys.categories) ?? [],
-    initialData: () => queryClient.getQueryData<Category[]>(queryKeys.categories),
+    queryFn: () => queryClient.getQueryData<Category[]>(queryKeys.categories) ?? EMPTY_CATEGORIES,
+    initialData: () =>
+      queryClient.getQueryData<Category[]>(queryKeys.categories) ?? EMPTY_CATEGORIES,
     enabled: false,
   });
 
   return {
-    categories: queryResult.data ?? [],
+    categories: queryResult.data,
     isLoading: !isHydrated,
     error: snapshotError,
   };
