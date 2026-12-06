@@ -1,0 +1,274 @@
+import { useState } from 'react';
+import { Award, Edit3, Lock, Plus, Sparkles, Trash2, Unlock, Users } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { Badge } from '@/components/ui/Badge';
+import { CategoryFormModal } from './CategoryFormModal';
+import { RevealConfirmationModal } from './RevealConfirmationModal';
+import { useCategoryMutations } from '../hooks/useCategoryMutations';
+import type { CategoryFormValues } from '../schemas/admin.schemas';
+import {
+  MAX_CATEGORIES,
+  type Category,
+  type CategoryAnalytics,
+  type Nominee,
+  type TreePosition,
+} from '@/types/awards.types';
+
+interface CategoryManagerProps {
+  categories: Category[];
+  nomineesByCategory: Map<string, Nominee[]>;
+  analyticsByCategory: Map<string, CategoryAnalytics>;
+}
+
+export function CategoryManager({
+  categories,
+  nomineesByCategory,
+  analyticsByCategory,
+}: CategoryManagerProps) {
+  const {
+    createCategory,
+    updateCategory,
+    toggleCategoryOpen,
+    revealWinner,
+    deleteCategory,
+  } = useCategoryMutations();
+
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
+  const [revealTargetCategoryId, setRevealTargetCategoryId] = useState<string | null>(null);
+
+  const usedPositions = new Set<TreePosition>(categories.map((c) => c.position));
+  const canCreateMore = categories.length < MAX_CATEGORIES;
+
+  const revealAnalytics = revealTargetCategoryId
+    ? (analyticsByCategory.get(revealTargetCategoryId) ?? null)
+    : null;
+
+  const handleOpenCreate = () => {
+    setEditingCategory(null);
+    setIsFormOpen(true);
+  };
+
+  const handleOpenEdit = (category: Category) => {
+    setEditingCategory(category);
+    setIsFormOpen(true);
+  };
+
+  const handleFormSubmit = async (values: CategoryFormValues) => {
+    if (editingCategory) {
+      await updateCategory.mutateAsync({
+        categoryId: editingCategory.id,
+        ...values,
+      });
+    } else {
+      await createCategory.mutateAsync(values);
+    }
+    setIsFormOpen(false);
+    setEditingCategory(null);
+  };
+
+  const handleDelete = async (category: Category) => {
+    const confirmed = window.confirm(
+      `¿Eliminar la categoría "${category.name}" y todos sus nominados asociados? Esta acción no se puede deshacer.`
+    );
+    if (!confirmed) return;
+    await deleteCategory.mutateAsync(category.id);
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div>
+          <h2 className="font-display text-2xl font-bold text-espresso-900">
+            Categorías del Árbol ({categories.length}/{MAX_CATEGORIES})
+          </h2>
+          <p className="text-xs text-taupe-600">
+            Administra las 10 esferas de premiación y controla el interruptor maestro de revelación
+            en vivo.
+          </p>
+        </div>
+
+        <Button
+          variant="primary"
+          leftIcon={<Plus className="h-4 w-4" />}
+          disabled={!canCreateMore}
+          onClick={handleOpenCreate}
+        >
+          {canCreateMore ? 'Nueva categoría' : 'Límite de 10 alcanzado'}
+        </Button>
+      </div>
+
+      {categories.length === 0 ? (
+        <div className="glass-card rounded-3xl p-10 text-center">
+          <p className="font-display text-xl font-semibold text-espresso-900">
+            Aún no hay categorías creadas
+          </p>
+          <p className="mt-1 text-sm text-taupe-600">
+            Crea tu primera categoría (por ejemplo, &ldquo;Mejor Bailarina&rdquo;) y asígnala a una
+            esfera del árbol.
+          </p>
+          <div className="mt-5">
+            <Button variant="primary" leftIcon={<Plus className="h-4 w-4" />} onClick={handleOpenCreate}>
+              Crear primera categoría
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {categories.map((category) => {
+            const nominees = nomineesByCategory.get(category.id) ?? [];
+            const analytics = analyticsByCategory.get(category.id);
+            const totalVotes = analytics?.totalVotes ?? 0;
+
+            return (
+              <div
+                key={category.id}
+                className="glass-card flex flex-col justify-between gap-4 rounded-3xl p-5"
+              >
+                <div>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gold-metallic font-display text-sm font-bold text-espresso-900 shadow-sm">
+                        #{category.position}
+                      </span>
+                      <div>
+                        <h3 className="font-display text-lg font-bold text-espresso-900">
+                          {category.name}
+                        </h3>
+                        {category.description ? (
+                          <p className="line-clamp-1 text-xs text-taupe-600">
+                            {category.description}
+                          </p>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      {category.isRevealed ? (
+                        <Badge variant="gold">
+                          <Sparkles className="h-3 w-3 text-gold-600" />
+                          Revelada
+                        </Badge>
+                      ) : category.isOpen ? (
+                        <Badge variant="palm">Abierta</Badge>
+                      ) : (
+                        <Badge variant="sand">Pausada</Badge>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-taupe-600">
+                    <span className="inline-flex items-center gap-1.5 rounded-xl bg-sand-100/90 px-2.5 py-1 font-medium text-espresso-900">
+                      <Users className="h-3.5 w-3.5 text-gold-600" />
+                      {nominees.length} nominados
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 rounded-xl bg-sand-100/90 px-2.5 py-1 font-medium text-espresso-900">
+                      <Award className="h-3.5 w-3.5 text-palm-500" />
+                      {totalVotes} votos en vivo
+                    </span>
+                    {analytics?.hasTie && !category.isRevealed ? (
+                      <Badge variant="danger">Empate técnico</Badge>
+                    ) : null}
+                  </div>
+                </div>
+
+                {/* Actions Footer */}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-sand-200/80 pt-3.5">
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      leftIcon={<Edit3 className="h-3.5 w-3.5" />}
+                      onClick={() => {
+                        handleOpenEdit(category);
+                      }}
+                    >
+                      Editar
+                    </Button>
+
+                    {!category.isRevealed ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        leftIcon={
+                          category.isOpen ? (
+                            <Lock className="h-3.5 w-3.5" />
+                          ) : (
+                            <Unlock className="h-3.5 w-3.5" />
+                          )
+                        }
+                        onClick={() => {
+                          toggleCategoryOpen.mutate({
+                            categoryId: category.id,
+                            isOpen: !category.isOpen,
+                          });
+                        }}
+                      >
+                        {category.isOpen ? 'Pausar' : 'Abrir'}
+                      </Button>
+                    ) : null}
+
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-red-700 hover:bg-red-50 hover:text-red-800"
+                      onClick={() => {
+                        void handleDelete(category);
+                      }}
+                      aria-label={`Eliminar ${category.name}`}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+
+                  {/* Master Reveal Control */}
+                  {category.isRevealed ? (
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-gold-600">
+                      <Sparkles className="h-3.5 w-3.5" />
+                      Ganador publicado
+                    </span>
+                  ) : (
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      disabled={nominees.length === 0}
+                      leftIcon={<Sparkles className="h-3.5 w-3.5" />}
+                      onClick={() => {
+                        setRevealTargetCategoryId(category.id);
+                      }}
+                    >
+                      Liberar Ganador
+                    </Button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <CategoryFormModal
+        isOpen={isFormOpen}
+        onClose={() => {
+          setIsFormOpen(false);
+          setEditingCategory(null);
+        }}
+        editingCategory={editingCategory}
+        usedPositions={usedPositions}
+        isSubmitting={createCategory.isPending || updateCategory.isPending}
+        onSubmit={handleFormSubmit}
+      />
+
+      <RevealConfirmationModal
+        analytics={revealAnalytics}
+        onClose={() => {
+          setRevealTargetCategoryId(null);
+        }}
+        isSubmitting={revealWinner.isPending}
+        onConfirmReveal={async (params) => {
+          await revealWinner.mutateAsync(params);
+        }}
+      />
+    </div>
+  );
+}

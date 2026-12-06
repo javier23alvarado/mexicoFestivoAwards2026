@@ -1,0 +1,114 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // Helper Functions
+    // =========================================================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function hasVerifiedPhone() {
+      return isSignedIn()
+        && request.auth.token.phone_number != null
+        && request.auth.token.phone_number is string
+        && request.auth.token.phone_number.size() >= 10;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.admin == true
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidCategory(data) {
+      return data.name is string
+        && data.name.size() >= 3
+        && data.name.size() <= 80
+        && data.position is int
+        && data.position >= 1
+        && data.position <= 10
+        && data.isOpen is bool
+        && data.isRevealed is bool
+        && (!data.isRevealed || (data.winnerId is string && data.winnerId.size() > 0));
+    }
+
+    function isValidNominee(data) {
+      return data.name is string
+        && data.name.size() >= 2
+        && data.name.size() <= 80
+        && data.categoryId is string
+        && data.categoryId.size() > 0
+        && data.photoUrl is string
+        && data.photoUrl.size() > 0
+        && exists(/databases/$(database)/documents/categories/$(data.categoryId));
+    }
+
+    // =========================================================================
+    // Admins Collection (Managed via Firebase Console / Admin SDK only)
+    // =========================================================================
+    match /admins/{uid} {
+      allow get: if isSignedIn() && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+
+    // =========================================================================
+    // Categories Collection (Public Read, Admin Write Only, Max Position 1..10)
+    // =========================================================================
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidCategory(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // Nominees Collection (Public Read, Admin Write Only)
+    // =========================================================================
+    match /nominees/{nomineeId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidNominee(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // Votes Collection (Idempotent 1 Vote Per Phone-Verified UID Per Category)
+    // Document ID must strictly match `${categoryId}_${uid}`
+    // =========================================================================
+    match /votes/{voteId} {
+      // Admin can inspect all votes for live private analytics.
+      // Voters can only read their own vote documents to display "Ya votado" badges.
+      allow get: if isAdmin()
+        || (isSignedIn() && (resource == null || resource.data.voterUid == request.auth.uid));
+      allow list: if isAdmin()
+        || (isSignedIn() && resource.data.voterUid == request.auth.uid);
+
+      // Strict atomic creation checks:
+      // 1. Authenticated with verified SMS phone number
+      // 2. Deterministic ID `${categoryId}_${uid}` matches authenticated UID
+      // 3. Vote document does not already exist (idempotency)
+      // 4. Category exists, is open, and has not been revealed yet
+      // 5. Nominee exists and belongs to the target category
+      allow create: if hasVerifiedPhone()
+        && request.resource.data.keys().hasAll(['categoryId', 'nomineeId', 'voterUid', 'phoneMasked', 'createdAt'])
+        && request.resource.data.voterUid == request.auth.uid
+        && voteId == request.resource.data.categoryId + '_' + request.auth.uid
+        && !exists(/databases/$(database)/documents/votes/$(voteId))
+        && exists(/databases/$(database)/documents/categories/$(request.resource.data.categoryId))
+        && get(/databases/$(database)/documents/categories/$(request.resource.data.categoryId)).data.isRevealed == false
+        && get(/databases/$(database)/documents/categories/$(request.resource.data.categoryId)).data.isOpen == true
+        && exists(/databases/$(database)/documents/nominees/$(request.resource.data.nomineeId))
+        && get(/databases/$(database)/documents/nominees/$(request.resource.data.nomineeId)).data.categoryId == request.resource.data.categoryId;
+
+      // Votes are strictly immutable once cast
+      allow update, delete: if false;
+    }
+
+    // Default deny for any other collection
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
