@@ -1,45 +1,46 @@
 import type { TreePosition } from '@/types/awards.types';
 
-export interface TreeRowConfig {
+export const TREE_VISIBLE_ORNAMENTS = 15 as const;
+
+export interface TreeDisplayRowConfig {
   row: number;
-  positions: readonly TreePosition[];
+  slotIndices: readonly number[];
 }
 
 /**
- * Pyramidal Christmas Tree distribution for all 23 categories:
- * 1 + 2 + 3 + 4 + 6 + 7 = 23 interactive ornaments.
+ * Single responsive Christmas Tree pyramid showing exactly 15 ornaments at a time:
+ * 1 + 2 + 3 + 4 + 5 = 15 spheres, rotating randomly across all 23 categories every 3 seconds.
  */
-export const TREE_PYRAMID_ROWS: readonly TreeRowConfig[] = [
-  { row: 1, positions: [1] },
-  { row: 2, positions: [2, 3] },
-  { row: 3, positions: [4, 5, 6] },
-  { row: 4, positions: [7, 8, 9, 10] },
-  { row: 5, positions: [11, 12, 13, 14, 15, 16] },
-  { row: 6, positions: [17, 18, 19, 20, 21, 22, 23] },
+export const TREE_DISPLAY_ROWS: readonly TreeDisplayRowConfig[] = [
+  { row: 1, slotIndices: [0] },
+  { row: 2, slotIndices: [1, 2] },
+  { row: 3, slotIndices: [3, 4, 5] },
+  { row: 4, slotIndices: [6, 7, 8, 9] },
+  { row: 5, slotIndices: [10, 11, 12, 13, 14] },
 ] as const;
 
 export const TREE_SLOT_LABELS: Record<TreePosition, string> = {
-  1: 'Fila 1 · Esfera 1 (Cima)',
-  2: 'Fila 2 · Esfera 2',
-  3: 'Fila 2 · Esfera 3',
-  4: 'Fila 3 · Esfera 4',
-  5: 'Fila 3 · Esfera 5',
-  6: 'Fila 3 · Esfera 6',
-  7: 'Fila 4 · Esfera 7',
-  8: 'Fila 4 · Esfera 8',
-  9: 'Fila 4 · Esfera 9',
-  10: 'Fila 4 · Esfera 10',
-  11: 'Fila 5 · Esfera 11',
-  12: 'Fila 5 · Esfera 12',
-  13: 'Fila 5 · Esfera 13',
-  14: 'Fila 5 · Esfera 14',
-  15: 'Fila 5 · Esfera 15',
-  16: 'Fila 5 · Esfera 16',
-  17: 'Fila 6 · Esfera 17 (Base)',
-  18: 'Fila 6 · Esfera 18 (Base)',
-  19: 'Fila 6 · Esfera 19 (Base)',
-  20: 'Fila 6 · Esfera 20 (Base)',
-  21: 'Fila 6 · Esfera 21 (Base)',
-  22: 'Fila 6 · Esfera 22 (Base)',
-  23: 'Fila 6 · Esfera 23 (Base)',
+  1: 'Orden #01',
+  2: 'Orden #02',
+  3: 'Orden #03',
+  4: 'Orden #04',
+  5: 'Orden #05',
+  6: 'Orden #06',
+  7: 'Orden #07',
+  8: 'Orden #08',
+  9: 'Orden #09',
+  10: 'Orden #10',
+  11: 'Orden #11',
+  12: 'Orden #12',
+  13: 'Orden #13',
+  14: 'Orden #14',
+  15: 'Orden #15',
+  16: 'Orden #16',
+  17: 'Orden #17',
+  18: 'Orden #18',
+  19: 'Orden #19',
+  20: 'Orden #20',
+  21: 'Orden #21',
+  22: 'Orden #22',
+  23: 'Orden #23',
 };

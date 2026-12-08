@@ -307,7 +307,8 @@ export function NomineeManager({ categories, nomineesByCategory }: NomineeManage
 
                   {list.length === 0 ? (
                     <p className="rounded-2xl border border-dashed border-sand-200 py-5 text-center text-xs text-taupe-600">
-                      Sin nominados pre-registrados aún (los invitados pueden votar por texto libre).
+                      Sin opciones registradas aún. Agrega al menos 2 opciones para habilitar la
+                      votación en esta categoría.
                     </p>
                   ) : (
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

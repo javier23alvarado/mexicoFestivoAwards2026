@@ -27,8 +27,8 @@ export function LiveAnalyticsPanel({
             Analítica de Votaciones en Vivo
           </h2>
           <p className="text-xs text-taupe-600">
-            Incluye tanto nominados registrados como propuestas escritas en texto libre, actualizado
-            al instante.
+            Conteo en tiempo real sobre las opciones registradas por el administrador en cada
+            categoría.
           </p>
         </div>
 

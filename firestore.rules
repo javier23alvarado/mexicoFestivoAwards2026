@@ -4,7 +4,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // =========================================================================
-    // Schema Validation Helpers (23 Official Categories + String/Photo Support)
+    // Schema Validation Helpers (23 Official Categories + Closed Options Voting)
     // =========================================================================
     function isValidCategory(data) {
       return data.name is string
@@ -25,23 +25,12 @@ service cloud.firestore {
         && data.categoryId is string
         && data.categoryId.size() > 0
         && data.photoUrl is string
+        && data.photoUrl.size() <= 350000
         && exists(/databases/$(database)/documents/categories/$(data.categoryId));
     }
 
-    function isValidVoteTarget(data) {
-      return (
-        data.nomineeId.matches('^custom:[a-z0-9_]{1,60}$')
-        && data.customNomineeName is string
-        && data.customNomineeName.size() >= 2
-        && data.customNomineeName.size() <= 80
-      ) || (
-        exists(/databases/$(database)/documents/nominees/$(data.nomineeId))
-        && get(/databases/$(database)/documents/nominees/$(data.nomineeId)).data.categoryId == data.categoryId
-      );
-    }
-
     // =========================================================================
-    // Categories Collection (23 Categories on Interactive Christmas Tree)
+    // Categories Collection (23 Categories)
     // =========================================================================
     match /categories/{categoryId} {
       allow read: if true;
@@ -50,7 +39,7 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // Nominees Collection (String Name + Optional Photo)
+    // Nominees / Voting Options Collection (Admin-Registered Options + Optional Photo)
     // =========================================================================
     match /nominees/{nomineeId} {
       allow read: if true;
@@ -59,7 +48,7 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // Votes Collection (Open Link-Based Voting, Idempotent 1 Vote Per Device/Category)
+    // Votes Collection (Closed Voting on Admin-Registered Options Only)
     // Document ID must strictly match `${categoryId}_${voterId}`
     // =========================================================================
     match /votes/{voteId} {
@@ -74,7 +63,8 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/categories/$(request.resource.data.categoryId))
         && get(/databases/$(database)/documents/categories/$(request.resource.data.categoryId)).data.isRevealed == false
         && get(/databases/$(database)/documents/categories/$(request.resource.data.categoryId)).data.isOpen == true
-        && isValidVoteTarget(request.resource.data);
+        && exists(/databases/$(database)/documents/nominees/$(request.resource.data.nomineeId))
+        && get(/databases/$(database)/documents/nominees/$(request.resource.data.nomineeId)).data.categoryId == request.resource.data.categoryId;
 
       // Votes are strictly immutable once cast
       allow update, delete: if false;

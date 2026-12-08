@@ -56,6 +56,39 @@ export async function compressNomineeImage(
   });
 }
 
+/**
+ * Produces a compact (~15-35 KB) WebP/JPEG data URL fallback when Firebase Storage
+ * is unavailable or not yet provisioned on the Firebase project.
+ */
+export async function compressImageToDataUrl(file: File): Promise<string> {
+  const bitmap = await loadImageElement(file);
+  const { width, height } = calculateDimensions(bitmap.width, bitmap.height, 360);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('No se pudo procesar la fotografía en el navegador.');
+  }
+
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bitmap, 0, 0, width, height);
+
+  const webpDataUrl = canvas.toDataURL('image/webp', 0.78);
+  if (webpDataUrl.startsWith('data:image/webp') && webpDataUrl.length <= 320_000) {
+    return webpDataUrl;
+  }
+
+  const jpegDataUrl = canvas.toDataURL('image/jpeg', 0.76);
+  if (jpegDataUrl.length > 320_000) {
+    throw new Error('La imagen es demasiado grande. Selecciona una foto más ligera.');
+  }
+  return jpegDataUrl;
+}
+
 function calculateDimensions(
   originalWidth: number,
   originalHeight: number,

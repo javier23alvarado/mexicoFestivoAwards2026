@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { AlertTriangle, CheckCircle2, Sparkles } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Sparkles, Vote as VoteIcon } from 'lucide-react';
 import { isFirebaseConfigured } from '@/lib/firebase';
 import { useUiStore } from '@/stores/useUiStore';
 import { useRealtimeCategories } from '@/features/voting/hooks/useRealtimeCategories';
@@ -12,6 +12,7 @@ import { ChristmasTree } from '@/features/tree/components/ChristmasTree';
 import { HonorRollSection } from '@/features/tree/components/HonorRollSection';
 import { VotingModal } from '@/features/voting/components/VotingModal';
 import { Spinner } from '@/components/ui/Spinner';
+import { Button } from '@/components/ui/Button';
 import { MAX_CATEGORIES } from '@/types/awards.types';
 
 export function HomePage() {
@@ -42,13 +43,12 @@ export function HomePage() {
     celebrateReveals: true,
   });
 
-  const activeCategory = activeVotingCategoryId
-    ? (categories.find((c) => c.id === activeVotingCategoryId) ?? null)
-    : null;
-
-  const activeNominees = activeCategory ? (nomineesByCategory.get(activeCategory.id) ?? []) : [];
-  const activeVote = activeCategory ? votesByCategoryId.get(activeCategory.id) : undefined;
-  const activeWinner = activeCategory ? winnersByCategoryId.get(activeCategory.id) : undefined;
+  const handleOpenVotingCarousel = () => {
+    const firstCategory = categories[0];
+    if (firstCategory) {
+      openVotingModal(firstCategory.id);
+    }
+  };
 
   return (
     <main className="pb-12">
@@ -67,8 +67,8 @@ export function HomePage() {
         </div>
       ) : null}
 
-      {/* Gala Hero Section */}
-      <section className="mx-auto max-w-4xl px-4 pt-10 text-center sm:px-6 sm:pt-14">
+      {/* Gala Hero Section + Primary VOTAR CTA */}
+      <section className="mx-auto max-w-4xl px-4 pt-8 text-center sm:px-6 sm:pt-12">
         <motion.div
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
@@ -83,7 +83,7 @@ export function HomePage() {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.08 }}
-          className="mt-5 font-display text-4xl font-bold tracking-tight text-espresso-900 sm:text-5xl md:text-6xl"
+          className="mt-4 font-display text-3xl font-bold tracking-tight text-espresso-900 sm:text-5xl md:text-6xl"
         >
           Elige a las estrellas de{' '}
           <span className="gold-text-gradient italic">MexicoFestivo 2026</span>
@@ -93,31 +93,44 @@ export function HomePage() {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.16 }}
-          className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-taupe-600 sm:text-base"
+          className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-taupe-600 sm:text-base"
         >
-          Toca cualquiera de las 23 esferas doradas del árbol para votar al instante — sin registro
-          ni contraseñas. Cada esfera revelará al ganador en vivo durante la gala.
+          Pulsa el botón <strong className="text-espresso-900">VOTAR</strong> para recorrer las 23
+          categorías en carrusel y elegir a tus favoritos, o toca cualquier esfera del árbol.
         </motion.p>
 
-        {/* Subtle Voter Progress Pill */}
+        {/* Primary VOTAR Button & Voter Progress */}
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
+          initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, delay: 0.24 }}
-          className="mt-5 inline-flex items-center gap-2 rounded-full border border-palm-500/35 bg-white/80 px-4 py-1.5 text-xs font-semibold text-espresso-900 backdrop-blur-sm"
+          transition={{ duration: 0.45, delay: 0.22 }}
+          className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row"
         >
-          <CheckCircle2 className="h-3.5 w-3.5 text-palm-500" />
-          <span>
-            Tu avance: <strong className="text-palm-500">{votesByCategoryId.size}</strong> /{' '}
-            {MAX_CATEGORIES} categorías votadas
-          </span>
+          <Button
+            variant="primary"
+            size="lg"
+            disabled={categories.length === 0}
+            leftIcon={<VoteIcon className="h-5 w-5" />}
+            onClick={handleOpenVotingCarousel}
+            className="min-w-[210px] rounded-full bg-gold-metallic px-8 py-3.5 text-base font-bold tracking-wide text-espresso-900 shadow-gold-glow hover:scale-[1.03] hover:brightness-105"
+          >
+            VOTAR
+          </Button>
+
+          <div className="inline-flex items-center gap-2 rounded-full border border-palm-500/35 bg-white/80 px-4 py-2 text-xs font-semibold text-espresso-900 backdrop-blur-sm">
+            <CheckCircle2 className="h-3.5 w-3.5 text-palm-500" />
+            <span>
+              Avance: <strong className="text-palm-500">{votesByCategoryId.size}</strong> /{' '}
+              {categories.length || MAX_CATEGORIES} categorías
+            </span>
+          </div>
         </motion.div>
       </section>
 
-      {/* Interactive 23-Category Christmas Tree */}
-      <div className="mt-4 px-4 sm:px-6">
+      {/* Single Responsive 15-Ornament Christmas Tree (Random Rotation Every 3 Seconds) */}
+      <div className="mt-4 px-2 sm:px-6">
         {loadingCategories ? (
-          <div className="flex min-h-[420px] items-center justify-center">
+          <div className="flex min-h-[380px] items-center justify-center">
             <Spinner size="lg" label="Encendiendo el Árbol de Navidad..." />
           </div>
         ) : (
@@ -127,6 +140,7 @@ export function HomePage() {
             votesByCategoryId={votesByCategoryId}
             winnersByCategoryId={winnersByCategoryId}
             latestRevealedCategoryId={latestRevealedCategoryId}
+            isPaused={Boolean(activeVotingCategoryId)}
             onSelectCategory={openVotingModal}
           />
         )}
@@ -140,13 +154,13 @@ export function HomePage() {
         onSelectCategory={openVotingModal}
       />
 
-      {/* Instant Open Voting Modal */}
+      {/* 23-Category Carousel Voting Modal */}
       <VotingModal
-        category={activeCategory}
-        nominees={activeNominees}
+        categories={categories}
+        nomineesByCategory={nomineesByCategory}
         voterId={voterId}
-        existingVote={activeVote}
-        winnerDisplay={activeWinner}
+        votesByCategoryId={votesByCategoryId}
+        winnersByCategoryId={winnersByCategoryId}
       />
     </main>
   );

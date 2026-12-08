@@ -28,7 +28,7 @@ export const optionalImageFileSchema = z
 const optionalImageUrlSchema = z
   .string()
   .trim()
-  .refine((val) => val === '' || /^https?:\/\/.+/i.test(val), {
+  .refine((val) => val === '' || /^https?:\/\/.+/i.test(val) || val.startsWith('data:image/'), {
     message: 'Ingresa una URL válida que inicie con http:// o https://',
   })
   .optional()
@@ -54,7 +54,6 @@ export const categoryFormSchema = z.object({
     .refine(isTreePosition, `Posición de esfera fuera de rango (1-${MAX_CATEGORIES}).`)
     .transform((v): TreePosition => v),
   isOpen: z.boolean().default(true),
-  allowCustomVote: z.boolean().default(true),
   photoUrl: optionalImageUrlSchema,
   photoFile: optionalImageFileSchema.optional(),
 });
@@ -67,7 +66,7 @@ export const nomineeFormSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(2, 'El nombre o texto del nominado debe tener al menos 2 caracteres.')
+    .min(2, 'El nombre de la opción debe tener al menos 2 caracteres.')
     .max(80, 'El nombre no puede superar 80 caracteres.'),
   subtitle: z
     .string()
