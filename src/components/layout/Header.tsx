@@ -38,9 +38,6 @@ export function Header() {
               MexicoFestivo{' '}
               <span className="gold-text-gradient font-semibold">Awards 2026</span>
             </span>
-            <span className="hidden text-[11px] font-medium uppercase tracking-[0.2em] text-taupe-600 sm:block">
-              Gala Navideña en la Playa · 23 Categorías
-            </span>
           </div>
         </Link>
 

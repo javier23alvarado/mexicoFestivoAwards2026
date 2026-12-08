@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { AlertTriangle, CheckCircle2, Sparkles, Vote as VoteIcon } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Vote as VoteIcon } from 'lucide-react';
 import { isFirebaseConfigured } from '@/lib/firebase';
 import { useUiStore } from '@/stores/useUiStore';
 import { useRealtimeCategories } from '@/features/voting/hooks/useRealtimeCategories';
@@ -81,21 +81,11 @@ export function HomePage() {
 
       {/* Gala Hero Section + Primary VOTAR CTA */}
       <section className="mx-auto max-w-4xl px-4 pt-8 text-center sm:px-6 sm:pt-12">
-        <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45 }}
-          className="inline-flex items-center gap-2 rounded-full border border-gold-500/45 bg-white/75 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-espresso-900 shadow-sm backdrop-blur-md"
-        >
-          <Sparkles className="h-3.5 w-3.5 text-gold-600" />
-          Edición Especial · Navidad en la Playa
-        </motion.div>
-
         <motion.h1
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.08 }}
-          className="mt-4 font-display text-3xl font-bold tracking-tight text-espresso-900 sm:text-5xl md:text-6xl"
+          transition={{ duration: 0.5 }}
+          className="font-display text-3xl font-bold tracking-tight text-espresso-900 sm:text-5xl md:text-6xl"
         >
           Elige a las estrellas de{' '}
           <span className="gold-text-gradient italic">MexicoFestivo 2026</span>

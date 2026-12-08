@@ -11,12 +11,18 @@ export function Footer() {
             <strong className="font-semibold text-espresso-900">
               MexicoFestivo Awards 2026
             </strong>{' '}
-            · Gala Navideña en la Playa
           </span>
         </div>
 
         <div className="flex items-center gap-4 text-xs text-taupe-600">
-          <span>Votación abierta en tiempo real · 23 categorías</span>
+          <a
+            href="https://www.linkedin.com/in/javier-alvarado-72402621a/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-taupe-600 transition-colors hover:text-gold-600 hover:underline"
+          >
+            Created by Javier Alvarado
+          </a>
           <span aria-hidden="true">·</span>
           <Link
             to="/admin"
