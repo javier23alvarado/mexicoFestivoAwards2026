@@ -3,50 +3,45 @@ import { onSnapshot, query, where } from 'firebase/firestore';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isFirebaseConfigured, votesCollection } from '@/lib/firebase';
 import { queryKeys } from '@/lib/queryClient';
-import { useAuthStore } from '@/stores/useAuthStore';
+import { getOrCreateVoterId } from '@/lib/utils';
 import type { Vote } from '@/types/awards.types';
 
 const EMPTY_VOTES: Vote[] = [];
 
 /**
- * Real-time subscription to the currently authenticated user's own votes,
- * enabling immediate "Voto confirmado" palm-500 badges across the Christmas tree.
+ * Real-time subscription to the current visitor's own votes (identified via persistent device voterId),
+ * enabling immediate "Voto confirmado" palm-500 badges without requiring any login.
  */
 export function useUserVotes() {
   const queryClient = useQueryClient();
-  const uid = useAuthStore((s) => s.user?.uid ?? null);
+  const voterId = useMemo(() => getOrCreateVoterId(), []);
 
   useEffect(() => {
-    if (!isFirebaseConfigured || !uid) {
-      const existing = queryClient.getQueryData<Vote[]>(queryKeys.userVotes(uid));
-      if (existing && existing.length > 0) {
-        queryClient.setQueryData<Vote[]>(queryKeys.userVotes(uid), EMPTY_VOTES);
-      }
-      return;
-    }
+    if (!isFirebaseConfigured || !voterId) return;
 
-    const q = query(votesCollection(), where('voterUid', '==', uid));
+    const q = query(votesCollection(), where('voterId', '==', voterId));
 
     const unsubscribe = onSnapshot(
       q,
       (snapshot) => {
         const votes: Vote[] = snapshot.docs.map((docSnap) => docSnap.data());
-        queryClient.setQueryData<Vote[]>(queryKeys.userVotes(uid), votes);
+        queryClient.setQueryData<Vote[]>(queryKeys.userVotes(voterId), votes);
       },
       () => {
-        queryClient.setQueryData<Vote[]>(queryKeys.userVotes(uid), EMPTY_VOTES);
+        queryClient.setQueryData<Vote[]>(queryKeys.userVotes(voterId), EMPTY_VOTES);
       }
     );
 
     return () => {
       unsubscribe();
     };
-  }, [queryClient, uid]);
+  }, [queryClient, voterId]);
 
   const queryResult = useQuery<Vote[]>({
-    queryKey: queryKeys.userVotes(uid),
-    queryFn: () => queryClient.getQueryData<Vote[]>(queryKeys.userVotes(uid)) ?? EMPTY_VOTES,
-    initialData: () => queryClient.getQueryData<Vote[]>(queryKeys.userVotes(uid)) ?? EMPTY_VOTES,
+    queryKey: queryKeys.userVotes(voterId),
+    queryFn: () => queryClient.getQueryData<Vote[]>(queryKeys.userVotes(voterId)) ?? EMPTY_VOTES,
+    initialData: () =>
+      queryClient.getQueryData<Vote[]>(queryKeys.userVotes(voterId)) ?? EMPTY_VOTES,
     enabled: false,
   });
 
@@ -58,6 +53,7 @@ export function useUserVotes() {
   );
 
   return {
+    voterId,
     userVotes,
     votesByCategoryId,
   };

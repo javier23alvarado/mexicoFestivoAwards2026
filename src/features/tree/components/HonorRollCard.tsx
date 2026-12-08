@@ -24,10 +24,10 @@ export function HonorRollCard({
   return (
     <motion.article
       layout
-      initial={{ opacity: 0, y: 18 }}
+      initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.35, delay: (position - 1) * 0.03 }}
+      viewport={{ once: true, amount: 0.1 }}
+      transition={{ duration: 0.3, delay: Math.min((position - 1) * 0.02, 0.35) }}
       className={cn(
         'relative overflow-hidden rounded-3xl border transition-all duration-300',
         isRevealed
@@ -57,18 +57,18 @@ export function HonorRollCard({
                 </span>
               </div>
 
-              <div className="mt-4 flex items-center gap-4">
+              <div className="mt-4 flex items-center gap-3.5">
                 <div className="relative shrink-0">
                   <div className="absolute -inset-1 rounded-2xl bg-gold-metallic opacity-40 blur-sm" />
-                  {winnerDisplay.winner.photoUrl ? (
+                  {winnerDisplay.winnerPhotoUrl ? (
                     <img
-                      src={winnerDisplay.winner.photoUrl}
-                      alt={winnerDisplay.winner.name}
-                      className="relative h-16 w-16 rounded-2xl border-2 border-gold-500 object-cover"
+                      src={winnerDisplay.winnerPhotoUrl}
+                      alt={winnerDisplay.winnerName}
+                      className="relative h-14 w-14 rounded-2xl border-2 border-gold-500 object-cover"
                     />
                   ) : (
-                    <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-gold-500 bg-gold-300/40 font-display text-lg font-bold text-espresso-900">
-                      {getInitials(winnerDisplay.winner.name)}
+                    <div className="relative flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-gold-500 bg-gold-300/40 font-display text-base font-bold text-espresso-900">
+                      {getInitials(winnerDisplay.winnerName)}
                     </div>
                   )}
                 </div>
@@ -77,12 +77,12 @@ export function HonorRollCard({
                   <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-taupe-600">
                     {category.name}
                   </p>
-                  <h3 className="mt-0.5 truncate font-display text-lg font-bold text-espresso-900">
-                    {winnerDisplay.winner.name}
+                  <h3 className="mt-0.5 truncate font-display text-base font-bold text-espresso-900">
+                    {winnerDisplay.winnerName}
                   </h3>
-                  {winnerDisplay.winner.subtitle ? (
+                  {winnerDisplay.winnerSubtitle ? (
                     <p className="mt-0.5 line-clamp-1 text-xs text-taupe-600">
-                      {winnerDisplay.winner.subtitle}
+                      {winnerDisplay.winnerSubtitle}
                     </p>
                   ) : null}
                 </div>
@@ -91,7 +91,7 @@ export function HonorRollCard({
 
             <div className="mt-4 flex items-center justify-between border-t border-sand-200/80 pt-3">
               <span className="text-[11px] font-medium text-taupe-600">
-                Resultado oficial certificado
+                Resultado oficial
               </span>
               <button
                 type="button"
@@ -105,14 +105,12 @@ export function HonorRollCard({
             </div>
           </motion.div>
         ) : (
-          /* Sealed / Encrypted Gold Envelope Aesthetic */
           <motion.div
             key="sealed-card"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="relative flex h-full min-h-[178px] flex-col justify-between p-5"
+            className="relative flex h-full min-h-[168px] flex-col justify-between p-5"
           >
-            {/* Subtle diagonal gold envelope fold accents */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-gold-300/25 blur-xl"
@@ -127,13 +125,22 @@ export function HonorRollCard({
               </span>
             </div>
 
-            <div className="my-3">
-              <h3 className="font-display text-base font-semibold text-espresso-900">
-                {category ? category.name : `Categoría #${position}`}
-              </h3>
-              <p className="mt-1 text-xs text-taupe-600">
-                Resultado encriptado · Por revelar en vivo
-              </p>
+            <div className="my-2.5 flex items-center gap-3">
+              {category?.photoUrl ? (
+                <img
+                  src={category.photoUrl}
+                  alt={category.name}
+                  className="h-11 w-11 shrink-0 rounded-xl border border-sand-200 object-cover"
+                />
+              ) : null}
+              <div className="min-w-0">
+                <h3 className="font-display text-base font-semibold leading-snug text-espresso-900">
+                  {category ? category.name : `Categoría #${position}`}
+                </h3>
+                <p className="mt-0.5 text-xs text-taupe-600">
+                  Resultado encriptado · Por revelar
+                </p>
+              </div>
             </div>
 
             <div className="flex items-center justify-between border-t border-sand-200/70 pt-3">
@@ -149,7 +156,7 @@ export function HonorRollCard({
                   }}
                   className="text-xs font-semibold text-gold-600 transition-colors hover:text-espresso-900"
                 >
-                  Votar ahora →
+                  Votar →
                 </button>
               ) : null}
             </div>

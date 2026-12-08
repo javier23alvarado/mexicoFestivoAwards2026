@@ -27,8 +27,8 @@ export function LiveAnalyticsPanel({
             Analítica de Votaciones en Vivo
           </h2>
           <p className="text-xs text-taupe-600">
-            Visible únicamente para administradores. Los porcentajes se actualizan al instante con
-            cada voto verificado.
+            Incluye tanto nominados registrados como propuestas escritas en texto libre, actualizado
+            al instante.
           </p>
         </div>
 
@@ -42,7 +42,7 @@ export function LiveAnalyticsPanel({
 
       {categories.length === 0 ? (
         <div className="glass-card rounded-3xl p-10 text-center text-sm text-taupe-600">
-          Crea categorías y nominados para monitorear las votaciones en vivo.
+          Carga las 23 categorías para monitorear las votaciones en vivo.
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
@@ -78,32 +78,37 @@ export function LiveAnalyticsPanel({
 
                 {tallies.length === 0 ? (
                   <p className="py-4 text-center text-xs text-taupe-600">
-                    Sin nominados registrados.
+                    Sin nominados ni votos registrados aún.
                   </p>
                 ) : (
                   <div className="space-y-3.5">
                     {tallies.map((tally, index) => {
-                      const isWinner = category.winnerId === tally.nominee.id;
+                      const isWinner = category.winnerId === tally.id;
                       const isLeading = index === 0 && tally.votes > 0;
 
                       return (
-                        <div key={tally.nominee.id} className="space-y-1.5">
+                        <div key={tally.id} className="space-y-1.5">
                           <div className="flex items-center justify-between gap-3">
                             <div className="flex min-w-0 items-center gap-2.5">
-                              {tally.nominee.photoUrl ? (
+                              {tally.photoUrl ? (
                                 <img
-                                  src={tally.nominee.photoUrl}
-                                  alt={tally.nominee.name}
+                                  src={tally.photoUrl}
+                                  alt={tally.name}
                                   className="h-8 w-8 shrink-0 rounded-full border border-sand-200 object-cover"
                                 />
                               ) : (
                                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sand-100 text-xs font-bold text-taupe-600">
-                                  {getInitials(tally.nominee.name)}
+                                  {getInitials(tally.name)}
                                 </div>
                               )}
                               <span className="truncate text-sm font-semibold text-espresso-900">
-                                {tally.nominee.name}
+                                {tally.name}
                               </span>
+                              {tally.isCustomEntry ? (
+                                <span className="rounded-full bg-sand-100 px-2 py-0.5 text-[10px] font-medium text-taupe-600">
+                                  Texto
+                                </span>
+                              ) : null}
                               {isWinner || isLeading ? (
                                 <Crown className="h-3.5 w-3.5 shrink-0 text-gold-600" />
                               ) : null}

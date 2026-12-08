@@ -1,5 +1,11 @@
 import { Trophy } from 'lucide-react';
-import { TREE_POSITIONS, type Category, type TreePosition, type WinnerDisplay } from '@/types/awards.types';
+import {
+  MAX_CATEGORIES,
+  TREE_POSITIONS,
+  type Category,
+  type TreePosition,
+  type WinnerDisplay,
+} from '@/types/awards.types';
 import { HonorRollCard } from './HonorRollCard';
 
 interface HonorRollSectionProps {
@@ -52,12 +58,12 @@ export function HonorRollSection({
           </p>
           <p className="mt-0.5 font-display text-2xl font-bold text-espresso-900">
             {revealedCount}{' '}
-            <span className="text-base font-normal text-taupe-600">/ 10</span>
+            <span className="text-base font-normal text-taupe-600">/ {MAX_CATEGORIES}</span>
           </p>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {TREE_POSITIONS.map((position) => {
           const category = categoryByPosition.get(position);
           const winnerDisplay = category ? winnersByCategoryId.get(category.id) : undefined;
@@ -68,9 +74,7 @@ export function HonorRollSection({
               position={position}
               category={category}
               winnerDisplay={winnerDisplay}
-              isHighlighted={
-                Boolean(category) && latestRevealedCategoryId === category?.id
-              }
+              isHighlighted={Boolean(category) && latestRevealedCategoryId === category?.id}
               onInspect={onSelectCategory}
             />
           );

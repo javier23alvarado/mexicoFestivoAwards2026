@@ -1,5 +1,15 @@
 import { useState } from 'react';
-import { Award, Edit3, Lock, Plus, Sparkles, Trash2, Unlock, Users } from 'lucide-react';
+import {
+  Award,
+  Edit3,
+  Lock,
+  Plus,
+  RefreshCw,
+  Sparkles,
+  Trash2,
+  Unlock,
+  Users,
+} from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { CategoryFormModal } from './CategoryFormModal';
@@ -31,6 +41,7 @@ export function CategoryManager({
     toggleCategoryOpen,
     revealWinner,
     deleteCategory,
+    syncOfficialCategories,
   } = useCategoryMutations();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -58,10 +69,25 @@ export function CategoryManager({
     if (editingCategory) {
       await updateCategory.mutateAsync({
         categoryId: editingCategory.id,
-        ...values,
+        name: values.name,
+        description: values.description,
+        position: values.position,
+        isOpen: values.isOpen,
+        allowCustomVote: values.allowCustomVote,
+        photoUrl: values.photoUrl,
+        photoFile: values.photoFile,
+        previousStoragePath: editingCategory.storagePath,
       });
     } else {
-      await createCategory.mutateAsync(values);
+      await createCategory.mutateAsync({
+        name: values.name,
+        description: values.description,
+        position: values.position,
+        isOpen: values.isOpen,
+        allowCustomVote: values.allowCustomVote,
+        photoUrl: values.photoUrl,
+        photoFile: values.photoFile,
+      });
     }
     setIsFormOpen(false);
     setEditingCategory(null);
@@ -72,7 +98,7 @@ export function CategoryManager({
       `¿Eliminar la categoría "${category.name}" y todos sus nominados asociados? Esta acción no se puede deshacer.`
     );
     if (!confirmed) return;
-    await deleteCategory.mutateAsync(category.id);
+    await deleteCategory.mutateAsync(category);
   };
 
   return (
@@ -83,33 +109,60 @@ export function CategoryManager({
             Categorías del Árbol ({categories.length}/{MAX_CATEGORIES})
           </h2>
           <p className="text-xs text-taupe-600">
-            Administra las 10 esferas de premiación y controla el interruptor maestro de revelación
+            Administra las {MAX_CATEGORIES} esferas (texto y foto opcional) y controla la revelación
             en vivo.
           </p>
         </div>
 
-        <Button
-          variant="primary"
-          leftIcon={<Plus className="h-4 w-4" />}
-          disabled={!canCreateMore}
-          onClick={handleOpenCreate}
-        >
-          {canCreateMore ? 'Nueva categoría' : 'Límite de 10 alcanzado'}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {canCreateMore ? (
+            <Button
+              variant="outline"
+              size="sm"
+              isLoading={syncOfficialCategories.isPending}
+              leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
+              onClick={() => {
+                syncOfficialCategories.mutate();
+              }}
+            >
+              Cargar 23 oficiales
+            </Button>
+          ) : null}
+
+          <Button
+            variant="primary"
+            size="sm"
+            leftIcon={<Plus className="h-4 w-4" />}
+            disabled={!canCreateMore}
+            onClick={handleOpenCreate}
+          >
+            {canCreateMore ? 'Nueva categoría' : `Límite de ${MAX_CATEGORIES} alcanzado`}
+          </Button>
+        </div>
       </div>
 
       {categories.length === 0 ? (
         <div className="glass-card rounded-3xl p-10 text-center">
           <p className="font-display text-xl font-semibold text-espresso-900">
-            Aún no hay categorías creadas
+            Aún no hay categorías cargadas
           </p>
           <p className="mt-1 text-sm text-taupe-600">
-            Crea tu primera categoría (por ejemplo, &ldquo;Mejor Bailarina&rdquo;) y asígnala a una
-            esfera del árbol.
+            Carga en un clic las 23 categorías oficiales de MexicoFestivo Awards 2026 o crea una
+            manualmente.
           </p>
-          <div className="mt-5">
-            <Button variant="primary" leftIcon={<Plus className="h-4 w-4" />} onClick={handleOpenCreate}>
-              Crear primera categoría
+          <div className="mt-5 flex flex-wrap justify-center gap-3">
+            <Button
+              variant="primary"
+              isLoading={syncOfficialCategories.isPending}
+              leftIcon={<Sparkles className="h-4 w-4" />}
+              onClick={() => {
+                syncOfficialCategories.mutate();
+              }}
+            >
+              Cargar las 23 categorías oficiales
+            </Button>
+            <Button variant="outline" leftIcon={<Plus className="h-4 w-4" />} onClick={handleOpenCreate}>
+              Crear manualmente
             </Button>
           </div>
         </div>
@@ -119,6 +172,7 @@ export function CategoryManager({
             const nominees = nomineesByCategory.get(category.id) ?? [];
             const analytics = analyticsByCategory.get(category.id);
             const totalVotes = analytics?.totalVotes ?? 0;
+            const hasCandidates = (analytics?.tallies.length ?? 0) > 0;
 
             return (
               <div
@@ -127,13 +181,21 @@ export function CategoryManager({
               >
                 <div>
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gold-metallic font-display text-sm font-bold text-espresso-900 shadow-sm">
-                        #{category.position}
-                      </span>
+                    <div className="flex items-center gap-3">
+                      {category.photoUrl ? (
+                        <img
+                          src={category.photoUrl}
+                          alt={category.name}
+                          className="h-10 w-10 shrink-0 rounded-full border-2 border-gold-500/60 object-cover"
+                        />
+                      ) : (
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gold-metallic font-display text-sm font-bold text-espresso-900 shadow-sm">
+                          #{category.position}
+                        </span>
+                      )}
                       <div>
                         <h3 className="font-display text-lg font-bold text-espresso-900">
-                          {category.name}
+                          {category.position}. {category.name}
                         </h3>
                         {category.description ? (
                           <p className="line-clamp-1 text-xs text-taupe-600">
@@ -157,7 +219,7 @@ export function CategoryManager({
                     </div>
                   </div>
 
-                  <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-taupe-600">
+                  <div className="mt-4 flex flex-wrap items-center gap-2.5 text-xs text-taupe-600">
                     <span className="inline-flex items-center gap-1.5 rounded-xl bg-sand-100/90 px-2.5 py-1 font-medium text-espresso-900">
                       <Users className="h-3.5 w-3.5 text-gold-600" />
                       {nominees.length} nominados
@@ -166,6 +228,7 @@ export function CategoryManager({
                       <Award className="h-3.5 w-3.5 text-palm-500" />
                       {totalVotes} votos en vivo
                     </span>
+                    {category.allowCustomVote ? <Badge variant="sand">Texto libre activo</Badge> : null}
                     {analytics?.hasTie && !category.isRevealed ? (
                       <Badge variant="danger">Empate técnico</Badge>
                     ) : null}
@@ -231,7 +294,7 @@ export function CategoryManager({
                     <Button
                       variant="primary"
                       size="sm"
-                      disabled={nominees.length === 0}
+                      disabled={!hasCandidates}
                       leftIcon={<Sparkles className="h-3.5 w-3.5" />}
                       onClick={() => {
                         setRevealTargetCategoryId(category.id);

@@ -16,7 +16,7 @@ export function Footer() {
         </div>
 
         <div className="flex items-center gap-4 text-xs text-taupe-600">
-          <span>Votación verificada vía SMS</span>
+          <span>Votación abierta en tiempo real · 23 categorías</span>
           <span aria-hidden="true">·</span>
           <Link
             to="/admin"

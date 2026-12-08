@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ImagePlus, Trash2, UploadCloud, UserPlus } from 'lucide-react';
+import { ImagePlus, Trash2, UploadCloud, UserPlus, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
@@ -11,6 +11,7 @@ import {
   type NomineeFormValues,
 } from '../schemas/admin.schemas';
 import { useNomineeMutations } from '../hooks/useNomineeMutations';
+import { getInitials } from '@/lib/utils';
 import type { Category, Nominee } from '@/types/awards.types';
 
 interface NomineeManagerProps {
@@ -30,6 +31,8 @@ export function NomineeManager({ categories, nomineesByCategory }: NomineeManage
       categoryId: categories[0]?.id ?? '',
       name: '',
       subtitle: '',
+      photoUrl: '',
+      photo: undefined,
     },
   });
 
@@ -42,20 +45,34 @@ export function NomineeManager({ categories, nomineesByCategory }: NomineeManage
 
   useEffect(() => {
     return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      if (previewUrl && previewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(previewUrl);
+      }
     };
   }, [previewUrl]);
 
   const handleFileChange = (file: File | undefined) => {
-    if (previewUrl) {
+    if (previewUrl && previewUrl.startsWith('blob:')) {
       URL.revokeObjectURL(previewUrl);
     }
-    if (!file) {
-      setPreviewUrl(null);
-      return;
-    }
     form.setValue('photo', file, { shouldValidate: true });
-    setPreviewUrl(URL.createObjectURL(file));
+    if (file) {
+      setPreviewUrl(URL.createObjectURL(file));
+    } else {
+      setPreviewUrl(form.getValues('photoUrl') || null);
+    }
+  };
+
+  const handleClearPhoto = () => {
+    if (previewUrl && previewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(previewUrl);
+    }
+    form.setValue('photo', undefined);
+    form.setValue('photoUrl', '');
+    setPreviewUrl(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
   };
 
   const handleSubmit = form.handleSubmit(async (values) => {
@@ -63,17 +80,20 @@ export function NomineeManager({ categories, nomineesByCategory }: NomineeManage
       categoryId: values.categoryId,
       name: values.name,
       subtitle: values.subtitle,
+      photoUrl: values.photoUrl,
       photo: values.photo,
     });
     form.reset({
       categoryId: values.categoryId,
       name: '',
       subtitle: '',
+      photoUrl: '',
+      photo: undefined,
     });
-    if (previewUrl) {
+    if (previewUrl && previewUrl.startsWith('blob:')) {
       URL.revokeObjectURL(previewUrl);
-      setPreviewUrl(null);
     }
+    setPreviewUrl(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -91,8 +111,8 @@ export function NomineeManager({ categories, nomineesByCategory }: NomineeManage
       : categories.filter((c) => c.id === filterCategoryId);
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[380px_1fr]">
-      {/* Add Nominee Form */}
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[390px_1fr]">
+      {/* Add Nominee Form (String + Optional Photo) */}
       <div className="glass-card h-fit rounded-3xl p-6">
         <div className="mb-5 flex items-center gap-2.5">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gold-metallic text-espresso-900">
@@ -100,13 +120,15 @@ export function NomineeManager({ categories, nomineesByCategory }: NomineeManage
           </div>
           <div>
             <h2 className="font-display text-xl font-bold text-espresso-900">Agregar Nominado</h2>
-            <p className="text-xs text-taupe-600">JPG, PNG o WebP · Máx. 2 MB (compresión automática)</p>
+            <p className="text-xs text-taupe-600">
+              Registra con texto y fotografía opcional (archivo o URL)
+            </p>
           </div>
         </div>
 
         {categories.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-sand-200 p-4 text-xs text-taupe-600">
-            Crea al menos una categoría primero para poder registrar nominados.
+            Carga las 23 categorías primero para poder registrar nominados.
           </p>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
@@ -136,24 +158,37 @@ export function NomineeManager({ categories, nomineesByCategory }: NomineeManage
             </div>
 
             <Input
-              label="Nombre completo"
-              placeholder="Ej. Sofía Mendoza"
+              label="Nombre o texto del nominado"
+              placeholder="Ej. Sofía Mendoza o La boda de Ana y Luis"
               error={form.formState.errors.name?.message}
               {...form.register('name')}
             />
 
             <Input
-              label="Subtítulo o área (opcional)"
-              placeholder="Ej. Equipo Creativo · CDMX"
+              label="Descripción / detalle (opcional)"
+              placeholder="Ej. Ballet Folklórico · Generación 2026"
               error={form.formState.errors.subtitle?.message}
               {...form.register('subtitle')}
             />
 
-            {/* Image Upload Dropzone */}
-            <div className="space-y-1.5">
-              <span className="block text-xs font-semibold uppercase tracking-wider text-taupe-600">
-                Fotografía del nominado
-              </span>
+            {/* Optional Image Upload or URL */}
+            <div className="space-y-2 rounded-2xl border border-sand-200 bg-white/70 p-3.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wider text-taupe-600">
+                  Fotografía (opcional)
+                </span>
+                {previewUrl ? (
+                  <button
+                    type="button"
+                    onClick={handleClearPhoto}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-700 hover:underline"
+                  >
+                    <X className="h-3 w-3" />
+                    Quitar
+                  </button>
+                ) : null}
+              </div>
+
               <input
                 ref={fileInputRef}
                 type="file"
@@ -166,14 +201,14 @@ export function NomineeManager({ categories, nomineesByCategory }: NomineeManage
               />
               <label
                 htmlFor="nominee-photo-input"
-                className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-sand-200 bg-white/70 p-4 text-center transition-colors hover:border-gold-500 hover:bg-white"
+                className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-sand-200 bg-white/80 p-3.5 text-center transition-colors hover:border-gold-500 hover:bg-white"
               >
                 {previewUrl ? (
                   <div className="flex items-center gap-3">
                     <img
                       src={previewUrl}
                       alt="Vista previa"
-                      className="h-16 w-16 rounded-2xl border border-gold-500/50 object-cover"
+                      className="h-14 w-14 rounded-xl border border-gold-500/50 object-cover"
                     />
                     <div className="text-left">
                       <p className="text-xs font-semibold text-espresso-900">Imagen lista</p>
@@ -182,12 +217,12 @@ export function NomineeManager({ categories, nomineesByCategory }: NomineeManage
                   </div>
                 ) : (
                   <>
-                    <ImagePlus className="h-7 w-7 text-gold-600" />
+                    <ImagePlus className="h-6 w-6 text-gold-600" />
                     <span className="text-xs font-semibold text-espresso-900">
-                      Seleccionar retrato
+                      Subir foto (JPG, PNG, WebP · máx 2 MB)
                     </span>
                     <span className="text-[11px] text-taupe-600">
-                      JPG, PNG o WebP hasta 2 MB
+                      También puedes dejarlo solo con texto o pegar URL
                     </span>
                   </>
                 )}
@@ -197,6 +232,19 @@ export function NomineeManager({ categories, nomineesByCategory }: NomineeManage
                   {form.formState.errors.photo.message}
                 </p>
               ) : null}
+
+              <Input
+                placeholder="https://... (URL de imagen opcional)"
+                error={form.formState.errors.photoUrl?.message}
+                {...form.register('photoUrl', {
+                  onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+                    const val = e.target.value.trim();
+                    if (!form.getValues('photo')) {
+                      setPreviewUrl(val || null);
+                    }
+                  },
+                })}
+              />
             </div>
 
             <Button
@@ -206,7 +254,7 @@ export function NomineeManager({ categories, nomineesByCategory }: NomineeManage
               leftIcon={<UploadCloud className="h-4 w-4" />}
               className="w-full"
             >
-              Subir y registrar nominado
+              Registrar nominado
             </Button>
           </form>
         )}
@@ -226,7 +274,7 @@ export function NomineeManager({ categories, nomineesByCategory }: NomineeManage
             }}
             className="rounded-xl border border-sand-200 bg-white/85 px-3 py-2 text-xs font-semibold text-espresso-900 focus:border-gold-500 focus:outline-none"
           >
-            <option value="all">Todas las categorías</option>
+            <option value="all">Todas las categorías ({categories.length})</option>
             {categories.map((cat) => (
               <option key={cat.id} value={cat.id}>
                 #{cat.position} · {cat.name}
@@ -259,7 +307,7 @@ export function NomineeManager({ categories, nomineesByCategory }: NomineeManage
 
                   {list.length === 0 ? (
                     <p className="rounded-2xl border border-dashed border-sand-200 py-5 text-center text-xs text-taupe-600">
-                      Sin nominados en esta categoría aún.
+                      Sin nominados pre-registrados aún (los invitados pueden votar por texto libre).
                     </p>
                   ) : (
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -269,11 +317,17 @@ export function NomineeManager({ categories, nomineesByCategory }: NomineeManage
                           className="flex items-center justify-between gap-3 rounded-2xl border border-sand-200 bg-white/80 p-3"
                         >
                           <div className="flex min-w-0 items-center gap-3">
-                            <img
-                              src={nominee.photoUrl}
-                              alt={nominee.name}
-                              className="h-12 w-12 shrink-0 rounded-xl border border-sand-200 object-cover"
-                            />
+                            {nominee.photoUrl ? (
+                              <img
+                                src={nominee.photoUrl}
+                                alt={nominee.name}
+                                className="h-12 w-12 shrink-0 rounded-xl border border-sand-200 object-cover"
+                              />
+                            ) : (
+                              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-sand-200 bg-gold-300/35 font-display text-sm font-bold text-espresso-900">
+                                {getInitials(nominee.name)}
+                              </div>
+                            )}
                             <div className="min-w-0">
                               <p className="truncate font-display text-sm font-semibold text-espresso-900">
                                 {nominee.name}

@@ -14,6 +14,8 @@ interface RevealConfirmationModalProps {
   onConfirmReveal: (params: {
     categoryId: string;
     winnerId: string;
+    winnerName: string;
+    winnerPhotoUrl: string | null;
     winnerVoteCount: number;
     totalVotes: number;
   }) => Promise<void>;
@@ -33,21 +35,22 @@ export function RevealConfirmationModal({
     if (!analytics) return;
     setStep(1);
     setAcknowledged(false);
-    // Pre-select the top leader automatically if there is no tie
-    const defaultLeader = analytics.leaders[0]?.nominee.id ?? analytics.tallies[0]?.nominee.id ?? '';
+    const defaultLeader = analytics.leaders[0]?.id ?? analytics.tallies[0]?.id ?? '';
     setSelectedWinnerId(analytics.hasTie ? '' : defaultLeader);
   }, [analytics]);
 
   if (!analytics) return null;
 
   const { category, tallies, totalVotes, hasTie } = analytics;
-  const chosenTally = tallies.find((t) => t.nominee.id === selectedWinnerId) ?? null;
+  const chosenTally = tallies.find((t) => t.id === selectedWinnerId) ?? null;
 
   const handleFinalConfirm = async () => {
     if (!chosenTally) return;
     await onConfirmReveal({
       categoryId: category.id,
-      winnerId: chosenTally.nominee.id,
+      winnerId: chosenTally.id,
+      winnerName: chosenTally.name,
+      winnerPhotoUrl: chosenTally.photoUrl,
       winnerVoteCount: chosenTally.votes,
       totalVotes,
     });
@@ -73,8 +76,8 @@ export function RevealConfirmationModal({
           >
             {tallies.length === 0 ? (
               <div className="rounded-2xl border border-red-200 bg-red-50/80 p-4 text-sm text-red-800">
-                Esta categoría aún no tiene nominados registrados. Agrega al menos un nominado antes
-                de liberar un ganador.
+                Esta categoría aún no tiene nominados ni votos registrados. Agrega nominados o espera
+                votos antes de liberar un ganador.
               </div>
             ) : (
               <>
@@ -84,7 +87,7 @@ export function RevealConfirmationModal({
                     <div className="text-xs leading-relaxed text-espresso-900">
                       <p className="font-semibold">Empate técnico detectado</p>
                       <p className="mt-0.5 text-taupe-600">
-                        Varios nominados comparten el mayor número de votos. Selecciona manualmente
+                        Varios candidatos comparten el mayor número de votos. Selecciona manualmente
                         al ganador oficial para desempatar antes de continuar.
                       </p>
                     </div>
@@ -98,15 +101,15 @@ export function RevealConfirmationModal({
 
                 <div className="space-y-2.5">
                   {tallies.map((tally, index) => {
-                    const isSelected = selectedWinnerId === tally.nominee.id;
-                    const isLeader = analytics.leaders.some((l) => l.nominee.id === tally.nominee.id);
+                    const isSelected = selectedWinnerId === tally.id;
+                    const isLeader = analytics.leaders.some((l) => l.id === tally.id);
 
                     return (
                       <button
-                        key={tally.nominee.id}
+                        key={tally.id}
                         type="button"
                         onClick={() => {
-                          setSelectedWinnerId(tally.nominee.id);
+                          setSelectedWinnerId(tally.id);
                         }}
                         className={cn(
                           'flex w-full items-center gap-3.5 rounded-2xl border p-3 text-left transition-all',
@@ -116,27 +119,28 @@ export function RevealConfirmationModal({
                         )}
                       >
                         <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-sand-200 bg-sand-100">
-                          {tally.nominee.photoUrl ? (
+                          {tally.photoUrl ? (
                             <img
-                              src={tally.nominee.photoUrl}
-                              alt={tally.nominee.name}
+                              src={tally.photoUrl}
+                              alt={tally.name}
                               className="h-full w-full object-cover"
                             />
                           ) : (
-                            <div className="flex h-full w-full items-center justify-center font-display text-sm font-bold text-taupe-600">
-                              {getInitials(tally.nominee.name)}
+                            <div className="flex h-full w-full items-center justify-center bg-gold-300/30 font-display text-sm font-bold text-espresso-900">
+                              {getInitials(tally.name)}
                             </div>
                           )}
                         </div>
 
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <p className="truncate font-display text-sm font-semibold text-espresso-900">
-                              #{index + 1} · {tally.nominee.name}
+                              #{index + 1} · {tally.name}
                             </p>
                             {isLeader ? (
                               <Badge variant="gold">{hasTie ? 'Empate' : 'Líder'}</Badge>
                             ) : null}
+                            {tally.isCustomEntry ? <Badge variant="sand">Texto libre</Badge> : null}
                           </div>
                           <p className="mt-0.5 text-xs text-taupe-600">
                             {tally.votes} {tally.votes === 1 ? 'voto' : 'votos'} ·{' '}
@@ -190,13 +194,19 @@ export function RevealConfirmationModal({
                   <Sparkles className="h-3 w-3 text-gold-600" />
                   Confirmación Final de Gala
                 </Badge>
-                <img
-                  src={chosenTally.nominee.photoUrl}
-                  alt={chosenTally.nominee.name}
-                  className="h-24 w-24 rounded-full border-4 border-gold-500 object-cover shadow-gold-subtle"
-                />
+                {chosenTally.photoUrl ? (
+                  <img
+                    src={chosenTally.photoUrl}
+                    alt={chosenTally.name}
+                    className="h-24 w-24 rounded-full border-4 border-gold-500 object-cover shadow-gold-subtle"
+                  />
+                ) : (
+                  <div className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-gold-500 bg-gold-300/40 font-display text-2xl font-bold text-espresso-900 shadow-gold-subtle">
+                    {getInitials(chosenTally.name)}
+                  </div>
+                )}
                 <h3 className="mt-3 font-display text-2xl font-bold text-espresso-900">
-                  {chosenTally.nominee.name}
+                  {chosenTally.name}
                 </h3>
                 <p className="mt-1 text-sm text-taupe-600">
                   {chosenTally.votes} votos ({formatPercentage(chosenTally.percentage)}) de{' '}
@@ -209,7 +219,7 @@ export function RevealConfirmationModal({
               <p className="font-semibold text-espresso-900">Al confirmar esta acción:</p>
               <ul className="mt-1.5 list-disc space-y-1 pl-4">
                 <li>Se cerrarán definitivamente las votaciones de esta categoría (`isOpen: false`).</li>
-                <li>La esfera del Árbol Navideño se transformará en vivo con el avatar del ganador.</li>
+                <li>La esfera del Árbol Navideño se transformará en vivo con el ganador.</li>
                 <li>Se activará el confeti dorado y la tarjeta del Cuadro de Honor para todos los invitados.</li>
               </ul>
             </div>

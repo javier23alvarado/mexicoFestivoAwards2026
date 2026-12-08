@@ -19,7 +19,7 @@ export function AdminLoginPage() {
   const form = useForm<AdminLoginValues>({
     resolver: zodResolver(adminLoginSchema),
     defaultValues: {
-      email: '',
+      username: '',
       password: '',
     },
   });
@@ -31,7 +31,7 @@ export function AdminLoginPage() {
   }, [navigate, user]);
 
   const handleSubmit = form.handleSubmit(async (values) => {
-    const adminUser = await login(values.email, values.password);
+    const adminUser = await login(values.username, values.password);
     if (adminUser) {
       addToast({
         title: 'Acceso concedido',
@@ -53,8 +53,8 @@ export function AdminLoginPage() {
             Acceso Administrador
           </h1>
           <p className="mt-1 text-xs leading-relaxed text-taupe-600">
-            Ingresa con tu cuenta autorizada mediante Custom Claims o la colección{' '}
-            <code className="rounded bg-sand-100 px-1 py-0.5 text-espresso-900">admins</code>.
+            Ingresa tus credenciales de administración para gestionar las 23 categorías, nominados y
+            revelaciones en vivo.
           </p>
         </div>
 
@@ -69,19 +69,19 @@ export function AdminLoginPage() {
 
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <Input
-            label="Correo electrónico"
-            type="email"
-            autoComplete="email"
-            placeholder="admin@mexicofestivo.mx"
-            error={form.formState.errors.email?.message}
-            {...form.register('email')}
+            label="Usuario"
+            type="text"
+            autoComplete="username"
+            placeholder="admin"
+            error={form.formState.errors.username?.message}
+            {...form.register('username')}
           />
 
           <Input
             label="Contraseña"
             type="password"
             autoComplete="current-password"
-            placeholder="••••••••"
+            placeholder="••••••••••••"
             error={form.formState.errors.password?.message}
             {...form.register('password')}
           />

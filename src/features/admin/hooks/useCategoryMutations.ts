@@ -4,12 +4,14 @@ import {
   createCategory,
   deleteCategoryWithNominees,
   revealCategoryWinner,
+  syncOfficialCategories,
   toggleCategoryOpen,
   updateCategory,
   type CreateCategoryInput,
   type RevealWinnerInput,
   type UpdateCategoryInput,
 } from '../services/admin.service';
+import type { Category } from '@/types/awards.types';
 
 export function useCategoryMutations() {
   const addToast = useUiStore((s) => s.addToast);
@@ -90,7 +92,7 @@ export function useCategoryMutations() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (categoryId: string) => deleteCategoryWithNominees(categoryId),
+    mutationFn: (category: Category) => deleteCategoryWithNominees(category),
     onSuccess: () => {
       addToast({
         title: 'Categoría eliminada',
@@ -107,11 +109,36 @@ export function useCategoryMutations() {
     },
   });
 
+  const syncMutation = useMutation({
+    mutationFn: () => syncOfficialCategories(),
+    onSuccess: (createdCount) => {
+      addToast({
+        title:
+          createdCount > 0
+            ? `${createdCount} categorías oficiales cargadas`
+            : 'Las 23 categorías ya están activas',
+        description:
+          createdCount > 0
+            ? 'El árbol se actualizó en tiempo real con las categorías faltantes.'
+            : 'No hacía falta agregar ninguna categoría.',
+        variant: 'gold',
+      });
+    },
+    onError: (err) => {
+      addToast({
+        title: 'Error al cargar categorías oficiales',
+        description: err.message,
+        variant: 'error',
+      });
+    },
+  });
+
   return {
     createCategory: createMutation,
     updateCategory: updateMutation,
     toggleCategoryOpen: toggleOpenMutation,
     revealWinner: revealMutation,
     deleteCategory: deleteMutation,
+    syncOfficialCategories: syncMutation,
   };
 }

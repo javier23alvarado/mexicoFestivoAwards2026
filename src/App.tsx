@@ -4,7 +4,6 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from '@/lib/queryClient';
 import { useAuthListener } from '@/features/auth/hooks/useAuthListener';
 import { ProtectedRoute } from '@/features/auth/components/ProtectedRoute';
-import { AuthModal } from '@/features/auth/components/AuthModal';
 import { AmbientBokeh } from '@/components/layout/AmbientBokeh';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
@@ -53,7 +52,6 @@ function AppShell() {
         </Suspense>
       </div>
       <Footer />
-      <AuthModal />
       <ToastContainer />
     </div>
   );

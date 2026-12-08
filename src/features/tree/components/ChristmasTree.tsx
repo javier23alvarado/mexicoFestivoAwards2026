@@ -27,74 +27,93 @@ export function ChristmasTree({
 
   return (
     <section
-      aria-label="Árbol de Navidad Interactivo de Categorías"
-      className="relative mx-auto w-full max-w-5xl py-4 sm:py-8"
+      aria-label="Árbol de Navidad Interactivo de 23 Categorías"
+      className="relative mx-auto w-full max-w-7xl py-4 sm:py-8"
     >
       {/* Stylized Golden-Stroke Christmas Tree Silhouette SVG Backdrop */}
       <div
-        className="pointer-events-none absolute inset-x-0 top-10 bottom-6 -z-10 flex items-center justify-center overflow-hidden"
+        className="pointer-events-none absolute inset-x-0 top-10 bottom-8 -z-10 flex items-center justify-center overflow-hidden"
         aria-hidden="true"
       >
         <svg
-          viewBox="0 0 800 760"
+          viewBox="0 0 1100 980"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          className="h-full w-full max-w-4xl opacity-80"
+          className="h-full w-full max-w-6xl opacity-80"
           preserveAspectRatio="xMidYMid meet"
         >
           <defs>
-            <linearGradient id="tree-stroke" x1="400" y1="20" x2="400" y2="700" gradientUnits="userSpaceOnUse">
+            <linearGradient
+              id="tree-stroke"
+              x1="550"
+              y1="20"
+              x2="550"
+              y2="900"
+              gradientUnits="userSpaceOnUse"
+            >
               <stop offset="0%" stopColor="#F3E5AB" stopOpacity="0.95" />
               <stop offset="45%" stopColor="#D4AF37" stopOpacity="0.65" />
               <stop offset="100%" stopColor="#B89225" stopOpacity="0.25" />
             </linearGradient>
-            <radialGradient id="tree-fill" cx="50%" cy="46%" r="50%">
+            <radialGradient id="tree-fill" cx="50%" cy="48%" r="50%">
               <stop offset="0%" stopColor="#F3E5AB" stopOpacity="0.28" />
               <stop offset="65%" stopColor="#E5D3B3" stopOpacity="0.12" />
               <stop offset="100%" stopColor="#FAF6F0" stopOpacity="0" />
             </radialGradient>
           </defs>
 
-          {/* Soft translucent golden silhouette */}
-          <path d="M400 24 L725 650 L75 650 Z" fill="url(#tree-fill)" />
+          <path d="M550 24 L1020 870 L80 870 Z" fill="url(#tree-fill)" />
 
-          {/* Outer stylized gold brushstroke triangle */}
           <motion.path
             initial={{ pathLength: 0, opacity: 0 }}
             animate={{ pathLength: 1, opacity: 1 }}
             transition={{ duration: 1.4, ease: 'easeInOut' }}
-            d="M400 28 C465 180, 580 410, 725 645 Q400 690 75 645 C220 410, 335 180, 400 28 Z"
+            d="M550 28 C640 220, 815 535, 1020 865 Q550 925 80 865 C285 535, 460 220, 550 28 Z"
             stroke="url(#tree-stroke)"
-            strokeWidth="2.2"
+            strokeWidth="2.4"
             strokeLinecap="round"
           />
 
-          {/* Decorative garland arcs across pyramid tiers */}
+          {/* Decorative garland arcs across 6 pyramid tiers */}
           <path
-            d="M312 205 Q400 240 488 205"
-            stroke="#D4AF37"
-            strokeOpacity="0.38"
-            strokeWidth="1.5"
-            strokeDasharray="5 7"
-          />
-          <path
-            d="M235 375 Q400 422 565 375"
+            d="M440 205 Q550 245 660 205"
             stroke="#D4AF37"
             strokeOpacity="0.35"
             strokeWidth="1.5"
             strokeDasharray="5 7"
           />
           <path
-            d="M150 555 Q400 612 650 555"
+            d="M350 355 Q550 408 750 355"
+            stroke="#D4AF37"
+            strokeOpacity="0.34"
+            strokeWidth="1.5"
+            strokeDasharray="5 7"
+          />
+          <path
+            d="M265 510 Q550 572 835 510"
             stroke="#D4AF37"
             strokeOpacity="0.32"
+            strokeWidth="1.5"
+            strokeDasharray="5 7"
+          />
+          <path
+            d="M175 670 Q550 742 925 670"
+            stroke="#D4AF37"
+            strokeOpacity="0.3"
+            strokeWidth="1.5"
+            strokeDasharray="5 7"
+          />
+          <path
+            d="M105 830 Q550 905 995 830"
+            stroke="#D4AF37"
+            strokeOpacity="0.28"
             strokeWidth="1.5"
             strokeDasharray="5 7"
           />
 
           {/* Tree Trunk Accent */}
           <path
-            d="M372 668 L428 668 L438 725 Q400 735 362 725 Z"
+            d="M512 895 L588 895 L600 960 Q550 972 500 960 Z"
             fill="#E5D3B3"
             fillOpacity="0.45"
             stroke="#B89225"
@@ -103,26 +122,26 @@ export function ChristmasTree({
           />
 
           {/* Floating Golden Dust Dots */}
-          <circle cx="290" cy="150" r="3" fill="#D4AF37" fillOpacity="0.55" />
-          <circle cx="525" cy="175" r="2.5" fill="#F3E5AB" fillOpacity="0.85" />
-          <circle cx="195" cy="340" r="3.5" fill="#D4AF37" fillOpacity="0.45" />
-          <circle cx="618" cy="360" r="3" fill="#D4AF37" fillOpacity="0.5" />
-          <circle cx="135" cy="520" r="2.5" fill="#B89225" fillOpacity="0.4" />
-          <circle cx="670" cy="530" r="3.5" fill="#F3E5AB" fillOpacity="0.75" />
+          <circle cx="400" cy="175" r="3" fill="#D4AF37" fillOpacity="0.55" />
+          <circle cx="725" cy="210" r="2.5" fill="#F3E5AB" fillOpacity="0.85" />
+          <circle cx="290" cy="410" r="3.5" fill="#D4AF37" fillOpacity="0.45" />
+          <circle cx="830" cy="435" r="3" fill="#D4AF37" fillOpacity="0.5" />
+          <circle cx="170" cy="700" r="2.5" fill="#B89225" fillOpacity="0.4" />
+          <circle cx="930" cy="715" r="3.5" fill="#F3E5AB" fillOpacity="0.75" />
         </svg>
       </div>
 
       {/* Apex Glowing Star */}
-      <div className="mb-5 flex justify-center">
+      <div className="mb-4 flex justify-center">
         <TreeStar />
       </div>
 
-      {/* Pyramidal 1-2-3-4 Ornament Rows */}
-      <div className="relative z-10 flex flex-col items-center gap-6 sm:gap-9">
+      {/* Pyramidal 1-2-3-4-6-7 Ornament Rows (23 Categories) */}
+      <div className="relative z-10 flex flex-col items-center gap-5 sm:gap-7">
         {TREE_PYRAMID_ROWS.map((tier) => (
           <div
             key={tier.row}
-            className="flex flex-wrap items-start justify-center gap-5 sm:gap-9 md:gap-12"
+            className="flex flex-wrap items-start justify-center gap-3.5 sm:gap-5 lg:gap-6"
           >
             {tier.positions.map((pos) => {
               const category = categoryByPosition.get(pos);

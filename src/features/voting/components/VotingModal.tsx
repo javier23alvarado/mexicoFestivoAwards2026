@@ -1,57 +1,61 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Award, CheckCircle2, Lock, Sparkles, UserCheck } from 'lucide-react';
+import { Award, CheckCircle2, Lock, PenLine, Sparkles, UserCheck } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import { useAuthStore } from '@/stores/useAuthStore';
+import { Input } from '@/components/ui/Input';
 import { useUiStore } from '@/stores/useUiStore';
-import { PhoneAuthFlow } from '@/features/auth/components/PhoneAuthFlow';
 import { useCastVote } from '../hooks/useCastVote';
 import { castVoteSchema } from '../schemas/voting.schemas';
 import { cn, formatPercentage, getInitials } from '@/lib/utils';
-import type { AuthUser, Category, Nominee, Vote, WinnerDisplay } from '@/types/awards.types';
+import type { Category, Nominee, Vote, WinnerDisplay } from '@/types/awards.types';
 
 interface VotingModalProps {
   category: Category | null;
   nominees: Nominee[];
+  voterId: string;
   existingVote: Vote | undefined;
   winnerDisplay: WinnerDisplay | undefined;
 }
 
-type ModalStage = 'select' | 'auth' | 'confirmed';
-
 export function VotingModal({
   category,
   nominees,
+  voterId,
   existingVote,
   winnerDisplay,
 }: VotingModalProps) {
   const activeVotingCategoryId = useUiStore((s) => s.activeVotingCategoryId);
   const closeVotingModal = useUiStore((s) => s.closeVotingModal);
-  const user = useAuthStore((s) => s.user);
   const { mutateAsync: castVote, isPending } = useCastVote();
 
   const [selectedNomineeId, setSelectedNomineeId] = useState<string | null>(null);
-  const [stage, setStage] = useState<ModalStage>('select');
+  const [customNomineeName, setCustomNomineeName] = useState<string>('');
   const [validationError, setValidationError] = useState<string | null>(null);
 
   const isOpen = Boolean(activeVotingCategoryId && category);
 
   useEffect(() => {
-    setSelectedNomineeId(existingVote?.nomineeId ?? null);
-    setStage(existingVote ? 'confirmed' : 'select');
+    setSelectedNomineeId(existingVote?.customNomineeName ? null : (existingVote?.nomineeId ?? null));
+    setCustomNomineeName(existingVote?.customNomineeName ?? '');
     setValidationError(null);
   }, [activeVotingCategoryId, existingVote]);
 
   if (!category) return null;
 
   const selectedNominee = nominees.find((n) => n.id === selectedNomineeId) ?? null;
+  const allowCustomInput = category.allowCustomVote || nominees.length === 0;
+  const trimmedCustom = customNomineeName.trim();
+  const canSubmit = Boolean(selectedNomineeId) || trimmedCustom.length >= 2;
 
-  const submitVoteForUser = async (targetUser: AuthUser, nomineeId: string) => {
+  const handleVoteClick = async () => {
+    setValidationError(null);
+
     const parsed = castVoteSchema.safeParse({
       categoryId: category.id,
-      nomineeId,
+      nomineeId: selectedNomineeId ?? undefined,
+      customNomineeName: selectedNomineeId ? undefined : trimmedCustom,
     });
 
     if (!parsed.success) {
@@ -63,48 +67,40 @@ export function VotingModal({
       await castVote({
         categoryId: parsed.data.categoryId,
         nomineeId: parsed.data.nomineeId,
-        voterUid: targetUser.uid,
-        phoneNumber: targetUser.phoneNumber,
+        customNomineeName: parsed.data.customNomineeName,
+        voterId,
       });
-      setStage('confirmed');
     } catch {
-      // Error toast already shown by useCastVote
+      // Error toast already handled by useCastVote
     }
   };
 
-  const handleVoteClick = async () => {
-    setValidationError(null);
-
-    if (!selectedNomineeId) {
-      setValidationError('Selecciona a tu nominado favorito antes de continuar.');
-      return;
-    }
-
-    // Auth-on-Demand: require verified phone session
-    if (!user || !user.phoneNumber) {
-      setStage('auth');
-      return;
-    }
-
-    await submitVoteForUser(user, selectedNomineeId);
-  };
-
-  const handlePhoneAuthenticated = async (authenticatedUser: AuthUser) => {
-    if (!selectedNomineeId) {
-      setStage('select');
-      return;
-    }
-    await submitVoteForUser(authenticatedUser, selectedNomineeId);
-  };
+  const confirmedChoiceName =
+    existingVote?.customNomineeName ??
+    nominees.find((n) => n.id === existingVote?.nomineeId)?.name ??
+    null;
+  const confirmedChoicePhoto =
+    nominees.find((n) => n.id === existingVote?.nomineeId)?.photoUrl ?? null;
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={closeVotingModal}
       title={category.name}
-      subtitle={category.description || `Esfera #${category.position} · MexicoFestivo Awards 2026`}
+      subtitle={category.description || `Categoría #${category.position} · MexicoFestivo Awards 2026`}
       maxWidthClass="max-w-2xl"
     >
+      {/* Optional Category Cover Photo */}
+      {category.photoUrl && !category.isRevealed ? (
+        <div className="mb-5 overflow-hidden rounded-2xl border border-sand-200">
+          <img
+            src={category.photoUrl}
+            alt={category.name}
+            className="h-36 w-full object-cover sm:h-44"
+          />
+        </div>
+      ) : null}
+
       {/* Revealed Category State */}
       {category.isRevealed && winnerDisplay ? (
         <div className="flex flex-col items-center py-4 text-center">
@@ -115,18 +111,24 @@ export function VotingModal({
 
           <div className="relative mb-5">
             <div className="absolute -inset-2 rounded-full bg-gold-metallic opacity-35 blur-lg" />
-            <img
-              src={winnerDisplay.winner.photoUrl}
-              alt={winnerDisplay.winner.name}
-              className="relative h-32 w-32 rounded-full border-4 border-gold-500 object-cover shadow-gold-glow"
-            />
+            {winnerDisplay.winnerPhotoUrl ? (
+              <img
+                src={winnerDisplay.winnerPhotoUrl}
+                alt={winnerDisplay.winnerName}
+                className="relative h-32 w-32 rounded-full border-4 border-gold-500 object-cover shadow-gold-glow"
+              />
+            ) : (
+              <div className="relative flex h-32 w-32 items-center justify-center rounded-full border-4 border-gold-500 bg-gold-300/40 font-display text-3xl font-bold text-espresso-900 shadow-gold-glow">
+                {getInitials(winnerDisplay.winnerName)}
+              </div>
+            )}
           </div>
 
           <h3 className="font-display text-2xl font-bold text-espresso-900">
-            {winnerDisplay.winner.name}
+            {winnerDisplay.winnerName}
           </h3>
-          {winnerDisplay.winner.subtitle ? (
-            <p className="mt-1 text-sm text-taupe-600">{winnerDisplay.winner.subtitle}</p>
+          {winnerDisplay.winnerSubtitle ? (
+            <p className="mt-1 text-sm text-taupe-600">{winnerDisplay.winnerSubtitle}</p>
           ) : null}
 
           <div className="mt-5 inline-flex items-center gap-2 rounded-2xl border border-gold-500/40 bg-gold-300/25 px-5 py-2.5">
@@ -151,14 +153,70 @@ export function VotingModal({
             Votación cerrada
           </h3>
           <p className="mt-2 max-w-md text-sm text-taupe-600">
-            Las urnas para esta categoría han cerrado. El resultado oficial se revelará en vivo
-            muy pronto.
+            Las urnas para esta categoría han cerrado. El resultado oficial se revelará en vivo muy
+            pronto.
           </p>
         </div>
       ) : (
         <AnimatePresence mode="wait">
-          {/* Stage 1: Nominee Selection */}
-          {stage === 'select' ? (
+          {existingVote ? (
+            <motion.div
+              key="stage-confirmed"
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              transition={{ type: 'spring', stiffness: 320, damping: 26 }}
+              className="flex flex-col items-center py-6 text-center"
+            >
+              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-palm-500/15 text-palm-500 ring-8 ring-palm-500/10">
+                <UserCheck className="h-8 w-8" />
+              </div>
+
+              <Badge variant="palm" className="mb-3">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                Voto confirmado
+              </Badge>
+
+              <h3 className="font-display text-2xl font-bold text-espresso-900">
+                ¡Gracias por votar!
+              </h3>
+
+              {confirmedChoiceName ? (
+                <div className="mt-4 flex items-center gap-3 rounded-2xl border border-palm-500/30 bg-white/85 px-4 py-3">
+                  {confirmedChoicePhoto ? (
+                    <img
+                      src={confirmedChoicePhoto}
+                      alt={confirmedChoiceName}
+                      className="h-12 w-12 rounded-xl object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gold-300/40 font-display text-base font-bold text-espresso-900">
+                      {getInitials(confirmedChoiceName)}
+                    </div>
+                  )}
+                  <div className="text-left">
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-taupe-600">
+                      Tu elección en {category.name}
+                    </p>
+                    <p className="font-display text-base font-semibold text-espresso-900">
+                      {confirmedChoiceName}
+                    </p>
+                  </div>
+                </div>
+              ) : null}
+
+              <p className="mt-4 max-w-md text-xs leading-relaxed text-taupe-600">
+                Tu voto quedó registrado al instante. Continúa explorando las demás esferas del
+                Árbol Navideño y espera la revelación en vivo.
+              </p>
+
+              <div className="mt-6">
+                <Button variant="primary" onClick={closeVotingModal}>
+                  Seguir votando en el Árbol
+                </Button>
+              </div>
+            </motion.div>
+          ) : (
             <motion.div
               key="stage-select"
               initial={{ opacity: 0, y: 10 }}
@@ -167,18 +225,13 @@ export function VotingModal({
               transition={{ duration: 0.2 }}
               className="space-y-5"
             >
-              {nominees.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-sand-200 bg-white/60 py-10 text-center">
-                  <p className="font-display text-lg text-espresso-900">
-                    Próximamente conocerás a los nominados
+              {/* Registered Nominees Grid (String + Optional Photo) */}
+              {nominees.length > 0 ? (
+                <div className="space-y-2.5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-taupe-600">
+                    Elige un nominado
                   </p>
-                  <p className="mt-1 text-xs text-taupe-600">
-                    El comité organizador aún está registrando a los participantes de esta categoría.
-                  </p>
-                </div>
-              ) : (
-                <>
-                  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {nominees.map((nominee) => {
                       const isSelected = selectedNomineeId === nominee.id;
                       return (
@@ -187,6 +240,7 @@ export function VotingModal({
                           type="button"
                           onClick={() => {
                             setSelectedNomineeId(nominee.id);
+                            setCustomNomineeName('');
                             setValidationError(null);
                           }}
                           className={cn(
@@ -204,7 +258,7 @@ export function VotingModal({
                             />
                           ) : null}
 
-                          <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-sand-200 bg-sand-100">
+                          <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-sand-200 bg-sand-100">
                             {nominee.photoUrl ? (
                               <img
                                 src={nominee.photoUrl}
@@ -212,7 +266,7 @@ export function VotingModal({
                                 className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                               />
                             ) : (
-                              <div className="flex h-full w-full items-center justify-center font-display text-lg font-bold text-taupe-600">
+                              <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-gold-300/45 to-sand-100 font-display text-base font-bold text-espresso-900">
                                 {getInitials(nominee.name)}
                               </div>
                             )}
@@ -243,129 +297,58 @@ export function VotingModal({
                       );
                     })}
                   </div>
+                </div>
+              ) : null}
 
-                  {validationError ? (
-                    <p className="text-center text-xs font-medium text-red-700" role="alert">
-                      {validationError}
-                    </p>
-                  ) : null}
-
-                  <div className="flex flex-col-reverse items-center justify-between gap-3 border-t border-sand-200 pt-4 sm:flex-row">
-                    <p className="text-xs text-taupe-600">
-                      {user?.phoneNumber
-                        ? `Votarás como ${user.phoneMasked}`
-                        : 'Al pulsar Votar te pediremos verificar tu celular vía SMS.'}
-                    </p>
-                    <Button
-                      variant="primary"
-                      size="lg"
-                      isLoading={isPending}
-                      disabled={!selectedNomineeId}
-                      onClick={handleVoteClick}
-                      className="w-full sm:w-auto"
-                    >
-                      {selectedNominee ? `Votar por ${selectedNominee.name}` : 'Votar'}
-                    </Button>
+              {/* Optional Open String Vote Input */}
+              {allowCustomInput ? (
+                <div className="rounded-2xl border border-sand-200 bg-white/75 p-4">
+                  <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-taupe-600">
+                    <PenLine className="h-3.5 w-3.5 text-gold-600" />
+                    <span>
+                      {nominees.length > 0
+                        ? 'O escribe tu propia propuesta (texto)'
+                        : 'Escribe el nombre de tu favorito'}
+                    </span>
                   </div>
-                </>
-              )}
-            </motion.div>
-          ) : stage === 'auth' ? (
-            /* Stage 2: Inline Auth-on-Demand SMS Verification */
-            <motion.div
-              key="stage-auth"
-              initial={{ opacity: 0, x: 18 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -18 }}
-              transition={{ duration: 0.22 }}
-              className="space-y-4"
-            >
-              {selectedNominee ? (
-                <div className="flex items-center gap-3 rounded-2xl border border-sand-200 bg-white/85 p-3">
-                  <img
-                    src={selectedNominee.photoUrl}
-                    alt={selectedNominee.name}
-                    className="h-11 w-11 rounded-xl object-cover"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-taupe-600">
-                      Tu voto pendiente
-                    </p>
-                    <p className="truncate font-display text-sm font-semibold text-espresso-900">
-                      {selectedNominee.name}
-                    </p>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      setStage('select');
+                  <Input
+                    placeholder="Ej. Nombre completo o momento nominado..."
+                    maxLength={80}
+                    value={customNomineeName}
+                    onChange={(e) => {
+                      setCustomNomineeName(e.target.value);
+                      if (e.target.value.trim().length > 0) {
+                        setSelectedNomineeId(null);
+                      }
+                      setValidationError(null);
                     }}
-                  >
-                    Cambiar
-                  </Button>
-                </div>
-              ) : null}
-
-              <PhoneAuthFlow
-                heading="Verifica tu celular para registrar tu voto"
-                description="Al confirmar tu código SMS tu voto se registrará automáticamente (1 voto por categoría)."
-                submitLabel={isPending ? 'Registrando voto...' : 'Verificar y emitir voto'}
-                onCancel={() => {
-                  setStage('select');
-                }}
-                onAuthenticated={handlePhoneAuthenticated}
-              />
-            </motion.div>
-          ) : (
-            /* Stage 3: Confirmed / Already Voted */
-            <motion.div
-              key="stage-confirmed"
-              initial={{ opacity: 0, scale: 0.96 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.96 }}
-              transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-              className="flex flex-col items-center py-6 text-center"
-            >
-              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-palm-500/15 text-palm-500 ring-8 ring-palm-500/10">
-                <UserCheck className="h-8 w-8" />
-              </div>
-
-              <Badge variant="palm" className="mb-3">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                Voto confirmado
-              </Badge>
-
-              <h3 className="font-display text-2xl font-bold text-espresso-900">
-                ¡Gracias por participar!
-              </h3>
-
-              {selectedNominee ? (
-                <div className="mt-4 flex items-center gap-3 rounded-2xl border border-palm-500/30 bg-white/85 px-4 py-3">
-                  <img
-                    src={selectedNominee.photoUrl}
-                    alt={selectedNominee.name}
-                    className="h-12 w-12 rounded-xl object-cover"
                   />
-                  <div className="text-left">
-                    <p className="text-[11px] font-medium uppercase tracking-wider text-taupe-600">
-                      Tu elección en {category.name}
-                    </p>
-                    <p className="font-display text-base font-semibold text-espresso-900">
-                      {selectedNominee.name}
-                    </p>
-                  </div>
                 </div>
               ) : null}
 
-              <p className="mt-4 max-w-md text-xs leading-relaxed text-taupe-600">
-                Cada número verificado cuenta con 1 voto único por categoría. Mantente atento al
-                Árbol Navideño y al Cuadro de Honor para presenciar la revelación en vivo.
-              </p>
+              {validationError ? (
+                <p className="text-center text-xs font-medium text-red-700" role="alert">
+                  {validationError}
+                </p>
+              ) : null}
 
-              <div className="mt-6">
-                <Button variant="primary" onClick={closeVotingModal}>
-                  Seguir explorando el Árbol
+              <div className="flex flex-col-reverse items-center justify-between gap-3 border-t border-sand-200 pt-4 sm:flex-row">
+                <p className="text-xs text-taupe-600">
+                  Votación abierta · Sin registro requerido (1 voto por categoría).
+                </p>
+                <Button
+                  variant="primary"
+                  size="lg"
+                  isLoading={isPending}
+                  disabled={!canSubmit}
+                  onClick={handleVoteClick}
+                  className="w-full sm:w-auto"
+                >
+                  {selectedNominee
+                    ? `Votar por ${selectedNominee.name}`
+                    : trimmedCustom.length >= 2
+                      ? `Votar por "${trimmedCustom}"`
+                      : 'Emitir voto'}
                 </Button>
               </div>
             </motion.div>

@@ -1,108 +1,120 @@
-import { FirebaseError } from 'firebase/app';
-import { signInWithEmailAndPassword, signOut, type User } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
-import { auth, db } from '@/lib/firebase';
-import { maskPhoneNumber } from '@/lib/utils';
-import type { AuthUser, UserRole } from '@/types/awards.types';
+import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
+import { sha256Hex } from '@/lib/utils';
+import type { AuthUser } from '@/types/awards.types';
+
+const ADMIN_SESSION_STORAGE_KEY = 'mf_awards_2026_admin_session';
 
 /**
- * Resolves the authenticated user's role by checking Custom Claims first
- * and falling back to the `admins/{uid}` Firestore collection.
+ * Restores a verified admin session from sessionStorage (tab-scoped).
  */
-export async function resolveUserRole(firebaseUser: User): Promise<UserRole> {
+export function getStoredAdminSession(): AuthUser | null {
+  if (typeof window === 'undefined') return null;
   try {
-    const tokenResult = await firebaseUser.getIdTokenResult();
-    if (tokenResult.claims['admin'] === true) {
-      return 'admin';
+    const raw = window.sessionStorage.getItem(ADMIN_SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (
+      typeof parsed === 'object' &&
+      parsed !== null &&
+      'uid' in parsed &&
+      'role' in parsed &&
+      (parsed as { role: unknown }).role === 'admin'
+    ) {
+      const candidate = parsed as AuthUser;
+      return {
+        uid: candidate.uid,
+        username: candidate.username ?? 'admin',
+        email: candidate.email ?? null,
+        role: 'admin',
+      };
     }
+    return null;
   } catch {
-    // Fallback to Firestore check if token claims refresh fails
+    return null;
   }
+}
 
+function saveAdminSession(user: AuthUser): void {
+  if (typeof window === 'undefined') return;
   try {
-    const adminSnap = await getDoc(doc(db, 'admins', firebaseUser.uid));
-    if (adminSnap.exists()) {
-      return 'admin';
-    }
+    window.sessionStorage.setItem(ADMIN_SESSION_STORAGE_KEY, JSON.stringify(user));
   } catch {
-    // Expected when non-admin or offline
+    // Ignore storage quota errors
   }
+}
 
-  if (firebaseUser.phoneNumber) {
-    return 'voter';
+function clearAdminSession(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
+  } catch {
+    // Ignore
   }
-
-  return 'guest';
 }
 
 /**
- * Converts a Firebase Auth User into our strictly typed domain AuthUser.
+ * Authenticates the administrator using username + SHA-256 verified password hash
+ * configured via environment variables (no plaintext secrets in public source code).
+ * If Firebase Email/Password auth is also configured for the account, signs in silently.
  */
-export async function mapFirebaseUser(firebaseUser: User): Promise<AuthUser> {
-  const role = await resolveUserRole(firebaseUser);
-  return {
-    uid: firebaseUser.uid,
-    phoneNumber: firebaseUser.phoneNumber,
-    phoneMasked: firebaseUser.phoneNumber ? maskPhoneNumber(firebaseUser.phoneNumber) : null,
-    email: firebaseUser.email,
-    role,
+export async function signInAdmin(username: string, password: string): Promise<AuthUser> {
+  const expectedUsername = (import.meta.env.VITE_ADMIN_USERNAME || 'admin').trim().toLowerCase();
+  const expectedPasswordHash = (import.meta.env.VITE_ADMIN_PASSWORD_HASH || '').trim().toLowerCase();
+
+  if (!expectedPasswordHash) {
+    throw new Error(
+      'Falta configurar VITE_ADMIN_PASSWORD_HASH en las variables de entorno del proyecto.'
+    );
+  }
+
+  const normalizedUser = username.trim().toLowerCase();
+  const providedHash = await sha256Hex(password);
+
+  if (normalizedUser !== expectedUsername || providedHash !== expectedPasswordHash) {
+    throw new Error('Usuario o contraseña de administrador incorrectos.');
+  }
+
+  // Optional silent Firebase Auth sync if Email/Password provider is enabled
+  let firebaseUid = `admin_${normalizedUser}`;
+  let firebaseEmail: string | null = `${normalizedUser}@mexicofestivoawards2026.web.app`;
+  try {
+    const credential = await signInWithEmailAndPassword(auth, firebaseEmail, password);
+    firebaseUid = credential.user.uid;
+    firebaseEmail = credential.user.email;
+  } catch {
+    // Local hashed-env admin session remains valid even when Firebase Email Auth is not configured
+  }
+
+  const adminUser: AuthUser = {
+    uid: firebaseUid,
+    username: expectedUsername,
+    email: firebaseEmail,
+    role: 'admin',
   };
+
+  saveAdminSession(adminUser);
+  return adminUser;
 }
 
 /**
- * Signs in an administrator with Email/Password and enforces admin privileges.
- */
-export async function signInAdmin(email: string, password: string): Promise<AuthUser> {
-  const credential = await signInWithEmailAndPassword(auth, email, password);
-  const mappedUser = await mapFirebaseUser(credential.user);
-
-  if (mappedUser.role !== 'admin') {
-    await signOut(auth);
-    throw new Error('Esta cuenta no cuenta con permisos de administrador.');
-  }
-
-  return mappedUser;
-}
-
-/**
- * Signs out the current Firebase Auth session.
+ * Signs out the administrator session cleanly.
  */
 export async function signOutUser(): Promise<void> {
-  await signOut(auth);
+  clearAdminSession();
+  try {
+    await signOut(auth);
+  } catch {
+    // Ignore if no active Firebase Auth session
+  }
 }
 
 /**
- * Maps Firebase Auth errors into clear Spanish user-facing messages.
+ * Formats auth errors into clear Spanish messages.
  */
-export function formatFirebaseAuthError(error: unknown): string {
-  if (error instanceof FirebaseError) {
-    switch (error.code) {
-      case 'auth/invalid-phone-number':
-        return 'El formato del número telefónico no es válido.';
-      case 'auth/too-many-requests':
-        return 'Demasiados intentos. Espera unos minutos antes de reintentar.';
-      case 'auth/invalid-verification-code':
-        return 'El código SMS ingresado es incorrecto. Verifica e intenta de nuevo.';
-      case 'auth/code-expired':
-        return 'El código SMS ha expirado. Solicita uno nuevo.';
-      case 'auth/captcha-check-failed':
-        return 'No se pudo validar reCAPTCHA. Recarga e intenta de nuevo.';
-      case 'auth/quota-exceeded':
-        return 'Se alcanzó temporalmente el límite de mensajes SMS.';
-      case 'auth/invalid-credential':
-      case 'auth/wrong-password':
-      case 'auth/user-not-found':
-        return 'Credenciales de administrador inválidas.';
-      case 'auth/network-request-failed':
-        return 'Sin conexión de red. Verifica tu acceso a internet.';
-      default:
-        return `Error de autenticación (${error.code}).`;
-    }
-  }
-
+export function formatAuthError(error: unknown): string {
   if (error instanceof Error) {
     return error.message;
   }
-
-  return 'Ocurrió un error inesperado al autenticar.';
+  return 'Ocurrió un error inesperado al iniciar sesión.';
 }

@@ -30,26 +30,32 @@ function sanitizePosition(pos: number): TreePosition {
 
 /**
  * Typed FirestoreDataConverter for the `categories` collection.
- * Guarantees end-to-end type safety between Firestore documents and React state.
  */
 export const categoryConverter: FirestoreDataConverter<Category, CategoryDoc> = {
   toFirestore(category: WithFieldValue<Category>): WithFieldValue<CategoryDoc> {
-    const createdAt = category.createdAt instanceof Date
-      ? Timestamp.fromDate(category.createdAt)
-      : Timestamp.now();
-    const updatedAt = category.updatedAt instanceof Date
-      ? Timestamp.fromDate(category.updatedAt)
-      : Timestamp.now();
+    const createdAt =
+      category.createdAt instanceof Date
+        ? Timestamp.fromDate(category.createdAt)
+        : Timestamp.now();
+    const updatedAt =
+      category.updatedAt instanceof Date
+        ? Timestamp.fromDate(category.updatedAt)
+        : Timestamp.now();
     const revealedAt =
       category.revealedAt instanceof Date ? toTimestamp(category.revealedAt) : null;
 
     return {
       name: category.name,
       description: category.description,
+      photoUrl: category.photoUrl ?? null,
+      storagePath: category.storagePath ?? null,
       position: category.position,
       isOpen: category.isOpen,
+      allowCustomVote: category.allowCustomVote,
       isRevealed: category.isRevealed,
       winnerId: category.winnerId,
+      winnerName: category.winnerName ?? null,
+      winnerPhotoUrl: category.winnerPhotoUrl ?? null,
       winnerVoteCount: category.winnerVoteCount,
       totalVotes: category.totalVotes,
       winnerPercentage: category.winnerPercentage,
@@ -67,10 +73,15 @@ export const categoryConverter: FirestoreDataConverter<Category, CategoryDoc> = 
       id: snapshot.id,
       name: data.name,
       description: data.description,
+      photoUrl: data.photoUrl ?? null,
+      storagePath: data.storagePath ?? null,
       position: sanitizePosition(data.position),
       isOpen: data.isOpen,
+      allowCustomVote: data.allowCustomVote ?? true,
       isRevealed: data.isRevealed,
       winnerId: data.winnerId,
+      winnerName: data.winnerName ?? null,
+      winnerPhotoUrl: data.winnerPhotoUrl ?? null,
       winnerVoteCount: data.winnerVoteCount,
       totalVotes: data.totalVotes,
       winnerPercentage: data.winnerPercentage,
@@ -86,9 +97,8 @@ export const categoryConverter: FirestoreDataConverter<Category, CategoryDoc> = 
  */
 export const nomineeConverter: FirestoreDataConverter<Nominee, NomineeDoc> = {
   toFirestore(nominee: WithFieldValue<Nominee>): WithFieldValue<NomineeDoc> {
-    const createdAt = nominee.createdAt instanceof Date
-      ? Timestamp.fromDate(nominee.createdAt)
-      : Timestamp.now();
+    const createdAt =
+      nominee.createdAt instanceof Date ? Timestamp.fromDate(nominee.createdAt) : Timestamp.now();
 
     return {
       categoryId: nominee.categoryId,
@@ -99,10 +109,7 @@ export const nomineeConverter: FirestoreDataConverter<Nominee, NomineeDoc> = {
       createdAt,
     };
   },
-  fromFirestore(
-    snapshot: QueryDocumentSnapshot<NomineeDoc>,
-    options?: SnapshotOptions
-  ): Nominee {
+  fromFirestore(snapshot: QueryDocumentSnapshot<NomineeDoc>, options?: SnapshotOptions): Nominee {
     const data = snapshot.data(options);
     return {
       id: snapshot.id,
@@ -121,29 +128,25 @@ export const nomineeConverter: FirestoreDataConverter<Nominee, NomineeDoc> = {
  */
 export const voteConverter: FirestoreDataConverter<Vote, VoteDoc> = {
   toFirestore(vote: WithFieldValue<Vote>): WithFieldValue<VoteDoc> {
-    const createdAt = vote.createdAt instanceof Date
-      ? Timestamp.fromDate(vote.createdAt)
-      : Timestamp.now();
+    const createdAt =
+      vote.createdAt instanceof Date ? Timestamp.fromDate(vote.createdAt) : Timestamp.now();
 
     return {
       categoryId: vote.categoryId,
       nomineeId: vote.nomineeId,
-      voterUid: vote.voterUid,
-      phoneMasked: vote.phoneMasked,
+      customNomineeName: vote.customNomineeName ?? null,
+      voterId: vote.voterId,
       createdAt,
     };
   },
-  fromFirestore(
-    snapshot: QueryDocumentSnapshot<VoteDoc>,
-    options?: SnapshotOptions
-  ): Vote {
+  fromFirestore(snapshot: QueryDocumentSnapshot<VoteDoc>, options?: SnapshotOptions): Vote {
     const data = snapshot.data(options);
     return {
       id: snapshot.id,
       categoryId: data.categoryId,
       nomineeId: data.nomineeId,
-      voterUid: data.voterUid,
-      phoneMasked: data.phoneMasked,
+      customNomineeName: data.customNomineeName ?? null,
+      voterId: data.voterId ?? data.voterUid ?? '',
       createdAt: toDateOrNow(data.createdAt),
     };
   },

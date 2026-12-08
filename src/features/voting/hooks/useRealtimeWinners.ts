@@ -13,9 +13,9 @@ interface UseRealtimeWinnersParams {
 }
 
 /**
- * Derives revealed winners from real-time Firestore caches, syncs them to TanStack Query
- * without circular re-render loops, and fires golden confetti + celebratory toast whenever
- * an Admin reveals a new winner live.
+ * Derives revealed winners from real-time Firestore caches (supporting both registered nominees
+ * and custom text winners with optional photo), syncs them to TanStack Query without loops,
+ * and triggers golden confetti whenever an Admin reveals a new winner live.
  */
 export function useRealtimeWinners({
   categories,
@@ -35,12 +35,19 @@ export function useRealtimeWinners({
 
     for (const category of categories) {
       if (!category.isRevealed || !category.winnerId) continue;
-      const winner = nomineeById.get(category.winnerId);
-      if (!winner) continue;
+      const matchedNominee = nomineeById.get(category.winnerId);
+      const resolvedName = matchedNominee?.name ?? category.winnerName;
+      if (!resolvedName) continue;
 
       list.push({
         category,
-        winner,
+        winnerId: category.winnerId,
+        winnerName: resolvedName,
+        winnerSubtitle: matchedNominee?.subtitle ?? '',
+        winnerPhotoUrl:
+          (matchedNominee?.photoUrl && matchedNominee.photoUrl.length > 0
+            ? matchedNominee.photoUrl
+            : null) ?? category.winnerPhotoUrl,
         percentage: category.winnerPercentage ?? 0,
         voteCount: category.winnerVoteCount ?? 0,
         totalVotes: category.totalVotes ?? 0,
@@ -58,19 +65,19 @@ export function useRealtimeWinners({
   const winnersSignature = useMemo(
     () =>
       winners
-        .map((item) => `${item.category.id}:${item.winner.id}:${item.percentage}:${item.voteCount}`)
+        .map(
+          (item) => `${item.category.id}:${item.winnerId}:${item.percentage}:${item.voteCount}`
+        )
         .join('|'),
     [winners]
   );
 
-  // Sync derived winners to TanStack Query cache only when values actually change
   useEffect(() => {
     if (lastSyncedSignatureRef.current === winnersSignature) return;
     lastSyncedSignatureRef.current = winnersSignature;
     queryClient.setQueryData<WinnerDisplay[]>(queryKeys.winners, winners);
   }, [queryClient, winners, winnersSignature]);
 
-  // Detect live reveal transitions after initial snapshot hydration
   useEffect(() => {
     if (!isReady) return;
 
@@ -93,7 +100,7 @@ export function useRealtimeWinners({
       fireGalaConfetti();
       addToast({
         title: `¡Ganador revelado en ${firstNew.category.name}!`,
-        description: `${firstNew.winner.name} se corona con el ${Math.round(firstNew.percentage)}% de los votos.`,
+        description: `${firstNew.winnerName} se corona con el ${Math.round(firstNew.percentage)}% de los votos.`,
         variant: 'gold',
       });
     }

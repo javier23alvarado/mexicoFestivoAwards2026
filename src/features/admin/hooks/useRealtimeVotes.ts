@@ -9,7 +9,7 @@ const EMPTY_VOTES: Vote[] = [];
 
 /**
  * Admin-only real-time listener over all cast votes synced to TanStack Query.
- * Computes live tallies, percentages, leaders, and technical tie detection per category.
+ * Aggregates BOTH registered nominees AND custom free-text responses per category.
  */
 export function useRealtimeVotes(
   categories: Category[],
@@ -54,33 +54,76 @@ export function useRealtimeVotes(
   const votes = queryResult.data;
 
   const analyticsByCategory = useMemo(() => {
-    const votesCountByCategory = new Map<string, number>();
-    const votesCountByNominee = new Map<string, number>();
+    const votesByCategory = new Map<string, Vote[]>();
 
     for (const vote of votes) {
-      votesCountByCategory.set(
-        vote.categoryId,
-        (votesCountByCategory.get(vote.categoryId) ?? 0) + 1
-      );
-      votesCountByNominee.set(
-        vote.nomineeId,
-        (votesCountByNominee.get(vote.nomineeId) ?? 0) + 1
-      );
+      const list = votesByCategory.get(vote.categoryId);
+      if (list) {
+        list.push(vote);
+      } else {
+        votesByCategory.set(vote.categoryId, [vote]);
+      }
     }
 
     const resultMap = new Map<string, CategoryAnalytics>();
 
     for (const category of categories) {
       const catNominees = nomineesByCategory.get(category.id) ?? [];
-      const totalVotes = votesCountByCategory.get(category.id) ?? 0;
+      const catVotes = votesByCategory.get(category.id) ?? [];
+      const totalVotes = catVotes.length;
 
-      const tallies: NomineeTally[] = catNominees
-        .map((nominee) => {
-          const count = votesCountByNominee.get(nominee.id) ?? 0;
-          const percentage = totalVotes > 0 ? Math.round((count / totalVotes) * 1000) / 10 : 0;
-          return { nominee, votes: count, percentage };
-        })
-        .sort((a, b) => b.votes - a.votes || a.nominee.name.localeCompare(b.nominee.name));
+      const nomineeVotesMap = new Map<string, number>();
+      const customVotesMap = new Map<string, { displayName: string; count: number }>();
+
+      for (const vote of catVotes) {
+        if (vote.customNomineeName && vote.nomineeId.startsWith('custom:')) {
+          const existing = customVotesMap.get(vote.nomineeId);
+          if (existing) {
+            existing.count += 1;
+          } else {
+            customVotesMap.set(vote.nomineeId, {
+              displayName: vote.customNomineeName,
+              count: 1,
+            });
+          }
+        } else {
+          nomineeVotesMap.set(vote.nomineeId, (nomineeVotesMap.get(vote.nomineeId) ?? 0) + 1);
+        }
+      }
+
+      const registeredTallies: NomineeTally[] = catNominees.map((nominee) => {
+        const count = nomineeVotesMap.get(nominee.id) ?? 0;
+        const percentage = totalVotes > 0 ? Math.round((count / totalVotes) * 1000) / 10 : 0;
+        return {
+          id: nominee.id,
+          name: nominee.name,
+          subtitle: nominee.subtitle,
+          photoUrl: nominee.photoUrl || null,
+          isCustomEntry: false,
+          votes: count,
+          percentage,
+        };
+      });
+
+      const customTallies: NomineeTally[] = Array.from(customVotesMap.entries()).map(
+        ([customId, entry]) => {
+          const percentage =
+            totalVotes > 0 ? Math.round((entry.count / totalVotes) * 1000) / 10 : 0;
+          return {
+            id: customId,
+            name: entry.displayName,
+            subtitle: 'Propuesta escrita por votantes',
+            photoUrl: null,
+            isCustomEntry: true,
+            votes: entry.count,
+            percentage,
+          };
+        }
+      );
+
+      const tallies = [...registeredTallies, ...customTallies].sort(
+        (a, b) => b.votes - a.votes || a.name.localeCompare(b.name)
+      );
 
       const maxVotes = tallies[0]?.votes ?? 0;
       const leaders = tallies.filter((t) => t.votes === maxVotes);
@@ -99,11 +142,11 @@ export function useRealtimeVotes(
   }, [categories, nomineesByCategory, votes]);
 
   const uniqueVotersCount = useMemo(() => {
-    const uids = new Set<string>();
+    const ids = new Set<string>();
     for (const vote of votes) {
-      uids.add(vote.voterUid);
+      if (vote.voterId) ids.add(vote.voterId);
     }
-    return uids.size;
+    return ids.size;
   }, [votes]);
 
   return {
