@@ -10,6 +10,7 @@ import { useUserVotes } from '@/features/voting/hooks/useUserVotes';
 import { seedDefaultCategories } from '@/features/voting/services/voting.service';
 import { ChristmasTree } from '@/features/tree/components/ChristmasTree';
 import { HonorRollSection } from '@/features/tree/components/HonorRollSection';
+import { CategoryPreviewModal } from '@/features/tree/components/CategoryPreviewModal';
 import { VotingModal } from '@/features/voting/components/VotingModal';
 import { Spinner } from '@/components/ui/Spinner';
 import { Button } from '@/components/ui/Button';
@@ -17,7 +18,9 @@ import { MAX_CATEGORIES } from '@/types/awards.types';
 
 export function HomePage() {
   const activeVotingCategoryId = useUiStore((s) => s.activeVotingCategoryId);
+  const previewCategoryId = useUiStore((s) => s.previewCategoryId);
   const openVotingModal = useUiStore((s) => s.openVotingModal);
+  const openPreviewModal = useUiStore((s) => s.openPreviewModal);
   const hasAttemptedSeedRef = useRef(false);
 
   const { categories, isLoading: loadingCategories } = useRealtimeCategories();
@@ -49,6 +52,15 @@ export function HomePage() {
       openVotingModal(firstCategory.id);
     }
   };
+
+  const previewCategory = previewCategoryId
+    ? (categories.find((c) => c.id === previewCategoryId) ?? null)
+    : null;
+  const previewNominees = previewCategory ? (nomineesByCategory.get(previewCategory.id) ?? []) : [];
+  const previewVote = previewCategory ? votesByCategoryId.get(previewCategory.id) : undefined;
+  const previewWinner = previewCategory ? winnersByCategoryId.get(previewCategory.id) : undefined;
+
+  const isAnyModalOpen = Boolean(activeVotingCategoryId || previewCategoryId);
 
   return (
     <main className="pb-12">
@@ -95,8 +107,9 @@ export function HomePage() {
           transition={{ duration: 0.5, delay: 0.16 }}
           className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-taupe-600 sm:text-base"
         >
-          Pulsa el botón <strong className="text-espresso-900">VOTAR</strong> para recorrer las 23
-          categorías en carrusel y elegir a tus favoritos, o toca cualquier esfera del árbol.
+          Pulsa el botón <strong className="text-espresso-900">VOTAR</strong> para emitir tus votos
+          en carrusel por las 23 categorías. También puedes tocar cualquier esfera del árbol para
+          consultar sus opciones.
         </motion.p>
 
         {/* Primary VOTAR Button & Voter Progress */}
@@ -127,7 +140,7 @@ export function HomePage() {
         </motion.div>
       </section>
 
-      {/* Single Responsive 15-Ornament Christmas Tree (Random Rotation Every 3 Seconds) */}
+      {/* Single Responsive 15-Ornament Christmas Tree (Gradual Staggered Rotation) */}
       <div className="mt-4 px-2 sm:px-6">
         {loadingCategories ? (
           <div className="flex min-h-[380px] items-center justify-center">
@@ -140,8 +153,8 @@ export function HomePage() {
             votesByCategoryId={votesByCategoryId}
             winnersByCategoryId={winnersByCategoryId}
             latestRevealedCategoryId={latestRevealedCategoryId}
-            isPaused={Boolean(activeVotingCategoryId)}
-            onSelectCategory={openVotingModal}
+            isPaused={isAnyModalOpen}
+            onPreviewCategory={openPreviewModal}
           />
         )}
       </div>
@@ -151,10 +164,18 @@ export function HomePage() {
         categories={categories}
         winnersByCategoryId={winnersByCategoryId}
         latestRevealedCategoryId={latestRevealedCategoryId}
-        onSelectCategory={openVotingModal}
+        onSelectCategory={openPreviewModal}
       />
 
-      {/* 23-Category Carousel Voting Modal */}
+      {/* Read-Only Sphere Options Preview Modal */}
+      <CategoryPreviewModal
+        category={previewCategory}
+        nominees={previewNominees}
+        existingVote={previewVote}
+        winnerDisplay={previewWinner}
+      />
+
+      {/* Exclusive Voting Carousel Modal (opened ONLY via VOTAR button) */}
       <VotingModal
         categories={categories}
         nomineesByCategory={nomineesByCategory}

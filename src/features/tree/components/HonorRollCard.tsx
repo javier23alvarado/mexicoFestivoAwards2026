@@ -90,9 +90,7 @@ export function HonorRollCard({
             </div>
 
             <div className="mt-4 flex items-center justify-between border-t border-sand-200/80 pt-3">
-              <span className="text-[11px] font-medium text-taupe-600">
-                Resultado oficial
-              </span>
+              <span className="text-[11px] font-medium text-taupe-600">Resultado oficial</span>
               <button
                 type="button"
                 onClick={() => {
@@ -109,7 +107,7 @@ export function HonorRollCard({
             key="sealed-card"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="relative flex h-full min-h-[168px] flex-col justify-between p-5"
+            className="relative flex h-full min-h-[164px] flex-col justify-between p-5"
           >
             <div
               aria-hidden="true"
@@ -125,22 +123,13 @@ export function HonorRollCard({
               </span>
             </div>
 
-            <div className="my-2.5 flex items-center gap-3">
-              {category?.photoUrl ? (
-                <img
-                  src={category.photoUrl}
-                  alt={category.name}
-                  className="h-11 w-11 shrink-0 rounded-xl border border-sand-200 object-cover"
-                />
-              ) : null}
-              <div className="min-w-0">
-                <h3 className="font-display text-base font-semibold leading-snug text-espresso-900">
-                  {category ? category.name : `Categoría #${position}`}
-                </h3>
-                <p className="mt-0.5 text-xs text-taupe-600">
-                  Resultado encriptado · Por revelar
-                </p>
-              </div>
+            <div className="my-2.5">
+              <h3 className="font-display text-base font-semibold leading-snug text-espresso-900">
+                {category ? category.name : `Categoría #${position}`}
+              </h3>
+              <p className="mt-0.5 text-xs text-taupe-600">
+                Resultado encriptado · Por revelar
+              </p>
             </div>
 
             <div className="flex items-center justify-between border-t border-sand-200/70 pt-3">
@@ -148,7 +137,7 @@ export function HonorRollCard({
                 <span className="h-1.5 w-1.5 rounded-full bg-gold-500/70" />
                 Sobre dorado sellado
               </span>
-              {category && category.isOpen ? (
+              {category ? (
                 <button
                   type="button"
                   onClick={() => {
@@ -156,7 +145,7 @@ export function HonorRollCard({
                   }}
                   className="text-xs font-semibold text-gold-600 transition-colors hover:text-espresso-900"
                 >
-                  Votar →
+                  Ver opciones →
                 </button>
               ) : null}
             </div>

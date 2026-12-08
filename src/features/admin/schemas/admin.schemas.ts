@@ -47,15 +47,13 @@ export const categoryFormSchema = z.object({
     .optional()
     .transform((v) => v ?? ''),
   position: z.coerce
-    .number({ invalid_type_error: 'Selecciona una posición válida en el árbol.' })
+    .number({ invalid_type_error: 'Selecciona una posición válida.' })
     .int('La posición debe ser un número entero.')
     .min(1, 'La posición mínima es 1.')
     .max(MAX_CATEGORIES, `La posición máxima es ${MAX_CATEGORIES}.`)
-    .refine(isTreePosition, `Posición de esfera fuera de rango (1-${MAX_CATEGORIES}).`)
+    .refine(isTreePosition, `Orden fuera de rango (1-${MAX_CATEGORIES}).`)
     .transform((v): TreePosition => v),
   isOpen: z.boolean().default(true),
-  photoUrl: optionalImageUrlSchema,
-  photoFile: optionalImageFileSchema.optional(),
 });
 
 export type CategoryFormInput = z.input<typeof categoryFormSchema>;

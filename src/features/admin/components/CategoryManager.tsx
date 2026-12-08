@@ -84,8 +84,7 @@ export function CategoryManager({
         position: values.position,
         isOpen: values.isOpen,
         allowCustomVote: false,
-        photoUrl: values.photoUrl,
-        photoFile: values.photoFile,
+        photoUrl: '',
         previousStoragePath: editingCategory.storagePath,
       });
     } else {
@@ -95,8 +94,6 @@ export function CategoryManager({
         position: values.position,
         isOpen: values.isOpen,
         allowCustomVote: false,
-        photoUrl: values.photoUrl,
-        photoFile: values.photoFile,
       });
 
       for (const opt of pendingOptions) {
@@ -206,17 +203,9 @@ export function CategoryManager({
                 <div>
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="flex items-center gap-3">
-                      {category.photoUrl ? (
-                        <img
-                          src={category.photoUrl}
-                          alt={category.name}
-                          className="h-10 w-10 shrink-0 rounded-full border-2 border-gold-500/60 object-cover"
-                        />
-                      ) : (
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gold-metallic font-display text-sm font-bold text-espresso-900 shadow-sm">
-                          #{category.position}
-                        </span>
-                      )}
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gold-metallic font-display text-sm font-bold text-espresso-900 shadow-sm">
+                        #{category.position}
+                      </span>
                       <div>
                         <h3 className="font-display text-lg font-bold text-espresso-900">
                           {category.position}. {category.name}

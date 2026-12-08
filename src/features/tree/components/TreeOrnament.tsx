@@ -47,24 +47,24 @@ export function TreeOrnament({
         <div className="h-1.5 w-3.5 rounded-t-sm border border-gold-600/60 bg-gold-metallic shadow-sm sm:h-2 sm:w-5 sm:rounded-t-md" />
       </div>
 
-      {/* Main Interactive Sphere with smooth random-rotation transition */}
+      {/* Interactive Sphere (gradual individual transition; click previews options only) */}
       <AnimatePresence mode="wait">
         <motion.button
           key={`${slotIndex}-${category.id}`}
           type="button"
-          initial={{ opacity: 0, scale: 0.78, rotateY: -25 }}
+          initial={{ opacity: 0, scale: 0.82, rotateY: -22 }}
           animate={{ opacity: 1, scale: 1, rotateY: 0 }}
-          exit={{ opacity: 0, scale: 0.78, rotateY: 25 }}
+          exit={{ opacity: 0, scale: 0.82, rotateY: 22 }}
           whileHover={{ scale: 1.09, y: -3 }}
           whileTap={{ scale: 0.95 }}
-          transition={{ type: 'spring', stiffness: 280, damping: 22 }}
+          transition={{ duration: 0.45, ease: 'easeInOut' }}
           onClick={() => {
             onSelect(category.id);
           }}
           aria-label={
             isRevealed && winnerDisplay
               ? `${category.name} — Ganador: ${winnerDisplay.winnerName}`
-              : `${category.name} — ${hasVoted ? 'Ya votaste' : `${nomineeCount} opciones`}`
+              : `${category.name} — Ver ${nomineeCount} opciones`
           }
           className={cn(
             'group relative -mt-0.5 flex h-[60px] w-[60px] shrink-0 flex-col items-center justify-center rounded-full p-1 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-600 focus-visible:ring-offset-2 focus-visible:ring-offset-sand-50 sm:h-24 sm:w-24 sm:p-2 md:h-[110px] md:w-[110px]',
@@ -75,20 +75,6 @@ export function TreeOrnament({
                 : 'border border-gold-500/75 bg-gradient-to-br from-gold-300/90 via-gold-500/85 to-gold-600 text-espresso-900 shadow-gold-subtle'
           )}
         >
-          {/* Optional subtle background category photo */}
-          {!isRevealed && category.photoUrl ? (
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 overflow-hidden rounded-full"
-            >
-              <img
-                src={category.photoUrl}
-                alt=""
-                className="h-full w-full object-cover opacity-25 transition-opacity group-hover:opacity-35"
-              />
-            </span>
-          ) : null}
-
           {/* Recently revealed expanding starburst halo */}
           {isRecentlyRevealed ? (
             <motion.span

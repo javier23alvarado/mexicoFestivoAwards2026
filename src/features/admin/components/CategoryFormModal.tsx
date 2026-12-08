@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ImagePlus, Plus, Trash2, Users, X } from 'lucide-react';
+import { ImagePlus, Plus, Trash2, Users } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -54,10 +54,6 @@ export function CategoryFormModal({
 }: CategoryFormModalProps) {
   const { createNominee, deleteNominee } = useNomineeMutations();
 
-  // Category optional photo state
-  const [categoryPreviewUrl, setCategoryPreviewUrl] = useState<string | null>(null);
-  const categoryFileInputRef = useRef<HTMLInputElement | null>(null);
-
   // Inline Option (Nominee) builder state
   const [optionName, setOptionName] = useState('');
   const [optionSubtitle, setOptionSubtitle] = useState('');
@@ -80,8 +76,6 @@ export function CategoryFormModal({
       description: '',
       position: firstFreePosition,
       isOpen: true,
-      photoUrl: '',
-      photoFile: undefined,
     },
   });
 
@@ -92,10 +86,7 @@ export function CategoryFormModal({
       description: editingCategory?.description ?? '',
       position: firstFreePosition,
       isOpen: editingCategory?.isOpen ?? true,
-      photoUrl: editingCategory?.photoUrl ?? '',
-      photoFile: undefined,
     });
-    setCategoryPreviewUrl(editingCategory?.photoUrl ?? null);
     setPendingOptions([]);
     setOptionName('');
     setOptionSubtitle('');
@@ -103,25 +94,8 @@ export function CategoryFormModal({
     setOptionPhotoFile(undefined);
     setOptionPreviewUrl(null);
     setOptionError(null);
-    if (categoryFileInputRef.current) categoryFileInputRef.current.value = '';
     if (optionFileInputRef.current) optionFileInputRef.current.value = '';
   }, [editingCategory, firstFreePosition, form, isOpen]);
-
-  const handleCategoryFileChange = (file: File | undefined) => {
-    form.setValue('photoFile', file, { shouldValidate: true });
-    if (file) {
-      setCategoryPreviewUrl(URL.createObjectURL(file));
-    } else {
-      setCategoryPreviewUrl(form.getValues('photoUrl') || null);
-    }
-  };
-
-  const handleClearCategoryPhoto = () => {
-    form.setValue('photoFile', undefined);
-    form.setValue('photoUrl', '');
-    setCategoryPreviewUrl(null);
-    if (categoryFileInputRef.current) categoryFileInputRef.current.value = '';
-  };
 
   const handleOptionFileChange = (file: File | undefined) => {
     setOptionError(null);
@@ -209,11 +183,11 @@ export function CategoryFormModal({
       isOpen={isOpen}
       onClose={onClose}
       title={editingCategory ? `Editar · ${editingCategory.name}` : 'Nueva Categoría'}
-      subtitle="Configura la categoría y registra las opciones cerradas por las que votará el público."
+      subtitle="La categoría es solo texto; cada opción de votación puede incluir su fotografía."
       maxWidthClass="max-w-2xl"
     >
       <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-        {/* Basic Category Info */}
+        {/* Basic Category Info (String only) */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_170px]">
           <Input
             label="Nombre de la categoría"
@@ -262,9 +236,7 @@ export function CategoryFormModal({
           />
         </div>
 
-        {/* =================================================================== */}
-        {/* INLINE OPTIONS / NOMINEES BUILDER (Dianita, Ivana, Andre, Frida...) */}
-        {/* =================================================================== */}
+        {/* INLINE OPTIONS / NOMINEES BUILDER (Dianita, Ivana, Andre, Frida + Photo) */}
         <div className="space-y-3.5 rounded-3xl border border-gold-500/45 bg-gold-300/15 p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -280,10 +252,9 @@ export function CategoryFormModal({
                 </p>
               </div>
             </div>
-            <Badge variant="gold">Opción + Foto</Badge>
+            <Badge variant="gold">Nombre + Foto</Badge>
           </div>
 
-          {/* Registered Options List */}
           {editingCategory ? (
             existingNominees.length > 0 ? (
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -374,7 +345,6 @@ export function CategoryFormModal({
             </div>
           ) : null}
 
-          {/* Add New Option Row */}
           {!editingCategory?.isRevealed ? (
             <div className="space-y-2.5 rounded-2xl border border-sand-200 bg-white/85 p-3.5">
               <p className="text-xs font-bold text-espresso-900">
@@ -459,72 +429,6 @@ export function CategoryFormModal({
                 </p>
               ) : null}
             </div>
-          ) : null}
-        </div>
-
-        {/* Optional Category Cover Photo (Compact) */}
-        <div className="space-y-2 rounded-2xl border border-sand-200 bg-white/70 p-3.5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-taupe-600">
-              Foto de portada de la categoría (opcional)
-            </span>
-            {categoryPreviewUrl ? (
-              <button
-                type="button"
-                onClick={handleClearCategoryPhoto}
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-700 hover:underline"
-              >
-                <X className="h-3 w-3" />
-                Quitar
-              </button>
-            ) : null}
-          </div>
-
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <input
-              ref={categoryFileInputRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={(e) => {
-                handleCategoryFileChange(e.target.files?.[0]);
-              }}
-              className="sr-only"
-              id="category-photo-input"
-            />
-            <label
-              htmlFor="category-photo-input"
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-sand-200 bg-white px-3 py-2 text-xs font-semibold text-espresso-900 hover:border-gold-500"
-            >
-              {categoryPreviewUrl ? (
-                <img
-                  src={categoryPreviewUrl}
-                  alt="Portada"
-                  className="h-6 w-6 rounded-md object-cover"
-                />
-              ) : (
-                <ImagePlus className="h-4 w-4 text-gold-600" />
-              )}
-              <span>{categoryPreviewUrl ? 'Cambiar portada' : 'Subir imagen'}</span>
-            </label>
-
-            <input
-              type="text"
-              placeholder="https://... (URL de imagen opcional)"
-              {...form.register('photoUrl', {
-                onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
-                  const val = e.target.value.trim();
-                  if (!form.getValues('photoFile')) {
-                    setCategoryPreviewUrl(val || null);
-                  }
-                },
-              })}
-              className="flex-1 rounded-xl border border-sand-200 bg-white px-3 py-2 text-xs text-espresso-900 placeholder:text-taupe-600/60 focus:border-gold-500 focus:outline-none"
-            />
-          </div>
-          {form.formState.errors.photoUrl?.message ? (
-            <p className="text-xs font-medium text-red-700">
-              {form.formState.errors.photoUrl.message}
-            </p>
           ) : null}
         </div>
 
